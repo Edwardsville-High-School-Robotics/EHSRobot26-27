@@ -31,10 +31,14 @@ public class RedFieldAuto {
     private static final PoseFactory poseFactory = PoseFactory.degrees();
 
     public static final Pose start = poseFactory.of(61.1754, 133.8562, 270);
-    private static final Pose path1 = poseFactory.of(19.4805, 120.1985, 0);
+    public static final Pose point1 = poseFactory.of(61.1754, 121.8562, 270);
+    private static final Pose path2 = poseFactory.of(15, 120.1985, 0);
     private static final Pose path1Control1 = poseFactory.of(69.0922, 115.2381, 0);
     public static Path path1() {
-        return Paths.curve(start, path1Control1, path1).linear(start, path1);
+        return Paths.line(start, point1).linear(start, point1);
+    }
+    public static Path path2() {
+        return Paths.line(point1, path2).linear(point1, path2);
     }
     public static Command autoRoutine(Follower follower, Shooter shooter, Feeder feeder, LLSystem llSystem) {
         Command aim = shooter.GetCommand(follower, llSystem, HiveType.RED_FIELD);
@@ -55,6 +59,7 @@ public class RedFieldAuto {
                 llTask,
                 sequential(
                         // shoot
+                        follow(follower, path1()),
                         race(
                                 sequential(
                                         waitUntil(() -> {
@@ -63,7 +68,7 @@ public class RedFieldAuto {
                                         shoot),
                                 waitMs(20000)
                         ),
-                        follow(follower, path1())
+                        follow(follower, path2())
                 )
         );
     }

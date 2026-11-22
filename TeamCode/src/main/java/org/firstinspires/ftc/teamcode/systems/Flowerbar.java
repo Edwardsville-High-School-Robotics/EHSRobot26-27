@@ -15,13 +15,13 @@ public class Flowerbar {
         LeftFlowerbarServo = hardwareMap.get(Servo.class, "left_flowerbar");
         RightFlowerbarServo = hardwareMap.get(Servo.class, "right_flowerbar");
         isLowered = false;
-        Reset();
+        //Reset();
     }
 
     public void Reset()
     {
-        LeftFlowerbarServo.setPosition(.86);
-        RightFlowerbarServo.setPosition(0.14);
+        LeftFlowerbarServo.setPosition(.80);
+        RightFlowerbarServo.setPosition(0.20);
     }
     public void LowerArmbar() {
         LeftFlowerbarServo.setPosition(0.43);
@@ -34,6 +34,12 @@ public class Flowerbar {
         RightFlowerbarServo.setPosition(0.25);
     
        isLowered = false;
+    }
+    public void AfterAutoArmbar()
+    {
+        LeftFlowerbarServo.setPosition(0.95);
+        RightFlowerbarServo.setPosition(0.05);
+        isLowered = false;
     }
 }
     

@@ -82,7 +82,7 @@ public class TeleopLL extends LinearOpMode {
         telemetry.addData("Status ", "Initialized");
         telemetry.update();
 
-        Ballistics.SPIN_K_POLLEN = 2.5;
+        Ballistics.SPIN_K_POLLEN = 2.11;
         Ballistics.SPIN_K_NECTAR = 2.1;
 
         Limelight3A lime_light = hardwareMap.get(Limelight3A.class, "limelight");

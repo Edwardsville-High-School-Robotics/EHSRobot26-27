@@ -29,11 +29,22 @@ public class BlueAudienceAuto {
     private static final PoseFactory poseFactory = PoseFactory.degrees();
 
     public static final Pose start = poseFactory.of(80, 12, 90);
-    private static final Pose path1 = poseFactory.of(125, 20, 180);
-    private static final Pose path1Control1 = poseFactory.of(80, 34, 0);
+    public static final Pose path1 = poseFactory.of(125, 20, 180);
+   // private static final Pose path1Control1 = poseFactory.of(80, 34, 0);
+   // private final Pose start = poseFactory.of(80, 12, 90);
+   public static final Pose point1 = poseFactory.of(80, 24, 90);
+    //private final Pose point2Start = poseFactory.of(80, 24, 90);
+    public static final Pose point2 = poseFactory.of(125, 20, 180);
 
-    public static Path path1() {
-        return Paths.curve(start, path1Control1, path1).linear(start, path1);
+   // public static Path path1() {
+     //   return Paths.curve(start, path1Control1, path1).linear(start, path1);
+    //}
+   public static Path path1() {
+       return Paths.line(start, point1).constant(point1);
+   }
+
+    public static Path path2() {
+        return Paths.line(point1, point2).linear(point1, point2);
     }
     public static Command autoRoutine(Follower follower, Shooter shooter, Feeder feeder, LLSystem llSystem) {
         Command aim = shooter.GetCommand(follower, llSystem, HiveType.BLUE_AUDIENCE);
@@ -54,6 +65,7 @@ public class BlueAudienceAuto {
                 llTask,
                 sequential(
                         // shoot
+                        follow(follower, path1()),
                         race(
                                 sequential(
                                         waitUntil(() -> {
@@ -62,7 +74,7 @@ public class BlueAudienceAuto {
                                         shoot),
                                 waitMs(20000)
                         ),
-                        follow(follower, path1())
+                        follow(follower, path2())
                 )
         );
     }

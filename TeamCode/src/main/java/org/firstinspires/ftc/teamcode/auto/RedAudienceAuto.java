@@ -28,12 +28,16 @@ public class RedAudienceAuto {
 
     private static final PoseFactory poseFactory = PoseFactory.degrees();
 
-    public static final Pose start = poseFactory.of(59.064, 8.7323, 90);
-    public static final Pose point1 = poseFactory.of(10.6143, 94.2851, 0);
+    public static final Pose start = poseFactory.of(59.064, 12, 90);
+    public static final Pose point1 = poseFactory.of(59.064, 24, 90);
+    public static final Pose point2 = poseFactory.of(10.6143, 94.2851, 0);
     public static final Pose point1Control1 = poseFactory.of(20.9593, 42.246, 0);
-
-    public static Path path1() {
-        return Paths.curve(start, point1Control1, point1).linear(start, point1);
+    public static final Pose point2Control1 = poseFactory.of(24.7903, 34.5605, 0);
+    public static Path path1(){
+        return Paths.line(start, point1).linear(start, point1);
+    }
+    public static Path path2() {
+        return Paths.curve(point1, point2Control1, point2).linear(point1, point2);
     }
 
     public static Command autoRoutine(Follower follower, Shooter shooter, Feeder feeder, LLSystem llSystem) {
@@ -47,8 +51,9 @@ public class RedAudienceAuto {
         Command shoot = sequential(spinupCommand, startFeeding, aim).setEnd((EndCondition cond)->{feeder.StopFeeding();});
 
         return race(llTask,sequential(
+                follow(follower, path1()),
                 shoot,
-                follow(follower, path1())
+                follow(follower, path2())
         ));
     }
 }

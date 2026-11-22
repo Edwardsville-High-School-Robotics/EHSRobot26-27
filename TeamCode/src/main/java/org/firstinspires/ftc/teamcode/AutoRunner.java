@@ -4,6 +4,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
 import com.pedropathing.math.Pose;
+import com.pedropathing.utils.Timer;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
@@ -21,12 +22,14 @@ import org.firstinspires.ftc.teamcode.systems.Flowerbar;
 import org.firstinspires.ftc.teamcode.systems.LLSystem;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
 
+import java.util.Objects;
+
 @Autonomous(preselectTeleOp = "TeleopLL")
 public class AutoRunner extends LinearOpMode {
-
+    private com.pedropathing.utils.Timer AutoTimer;
     @Override
     public void runOpMode() throws InterruptedException {
-        Ballistics.SPIN_K_POLLEN = 2.8;
+        //Ballistics.SPIN_K_POLLEN = 2.8;
 
         boolean isRed = false;
         boolean isAudience = false;
@@ -37,7 +40,7 @@ public class AutoRunner extends LinearOpMode {
         Feeder feeder = new Feeder(hardwareMap);
         Shooter shooter = new Shooter(hardwareMap);
         LLSystem llsystem = new LLSystem(limelight, pinpoint, telemetry);
-
+        AutoTimer = new Timer();
         while (!isStarted())
         {
             if (gamepad1.b && !isRed) // b is red alliance (because b is red button)
@@ -98,9 +101,10 @@ public class AutoRunner extends LinearOpMode {
 
         waitForStart();
         autoRoutine.schedule();
-        flowerbar.RaiseArmbar();
+        AutoTimer.reset();
 
         while (opModeIsActive()) {
+            flowerbar.RaiseArmbar();
             follower.update();
             Scheduler.execute();
 
@@ -112,7 +116,9 @@ public class AutoRunner extends LinearOpMode {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
                 telemetry.addData("Path number", follower.pathIndex());
             }
-
+            if(AutoTimer.seconds() > 29.0){
+                flowerbar.AfterAutoArmbar();
+            }
             telemetry.update();
         }
     }
