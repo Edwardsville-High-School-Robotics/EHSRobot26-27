@@ -10,7 +10,9 @@ import com.qualcomm.hardware.limelightvision.Limelight3A;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.teamcode.auto.AutoMode;
 import org.firstinspires.ftc.teamcode.auto.BlueAudienceAuto;
 import org.firstinspires.ftc.teamcode.auto.BlueFieldAuto;
 import org.firstinspires.ftc.teamcode.auto.RedAudienceAuto;
@@ -31,6 +33,18 @@ public class AutoRunner extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         //Ballistics.SPIN_K_POLLEN = 2.8;
 
+        /*
+            D-pad up - full path
+            D-pad down - start to box
+            D-pad left - stay on side
+
+            bumpers - delay
+            y - field
+            a - audience
+            b - red
+            x - blue
+        */
+
         boolean isRed = false;
         boolean isAudience = false;
         Limelight3A limelight = hardwareMap.get(Limelight3A.class, "limelight");
@@ -41,6 +55,11 @@ public class AutoRunner extends LinearOpMode {
         Shooter shooter = new Shooter(hardwareMap);
         LLSystem llsystem = new LLSystem(limelight, pinpoint, telemetry);
         AutoTimer = new Timer();
+
+        int delay = 0;
+        AutoMode mode = AutoMode.START_TO_BOX;
+
+
         while (!isStarted())
         {
             if (gamepad1.b && !isRed) // b is red alliance (because b is red button)
@@ -60,7 +79,38 @@ public class AutoRunner extends LinearOpMode {
                 isAudience = false;
             }
 
+            if (gamepad1.leftBumperWasPressed())
+            {
+                delay -= 1;
+            }
+
+            if (gamepad1.rightBumperWasPressed())
+            {
+                delay += 1;
+            }
+
+            if (gamepad1.dpadUpWasPressed())
+            {
+                mode = AutoMode.FULL;
+            }
+            else if (gamepad1.dpadDownWasPressed())
+            {
+                mode = AutoMode.START_TO_BOX;
+            }
+            else if (gamepad1.dpadLeftWasPressed())
+            {
+                mode = AutoMode.STAY_ON_SIDE;
+            }
+            else if (gamepad1.dpadRightWasPressed())
+            {
+                mode = AutoMode.MIDDLE;
+            }
+
+            delay = Range.clip(delay, 0, 30);
+
             telemetry.addData("Current Config", "IsRed = " + isRed + "\nIsAudience = " + isAudience);
+            telemetry.addData("Selected Mode", mode.toString());
+            telemetry.addData("Delay", delay + " seconds");
             telemetry.update();
         }
 
@@ -94,6 +144,7 @@ public class AutoRunner extends LinearOpMode {
                 start = BlueFieldAuto.start;
             }
         }
+
         follower.setPose(start);
         follower.update();
 
