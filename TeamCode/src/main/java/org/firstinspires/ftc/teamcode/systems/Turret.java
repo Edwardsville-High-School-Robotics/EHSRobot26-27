@@ -50,7 +50,7 @@ public class Turret {
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         pitchServo = map.get(Servo.class, "pitch");
-        yawServo = map.get(CRServo.class, "yaw");
+        yawServo = map.get(Servo.class, "yaw");
         pitchServo.setDirection(Servo.Direction.FORWARD);
         yawServo.setDirection(CRServo.Direction.FORWARD);
 
@@ -100,45 +100,55 @@ public class Turret {
     }
     public CommandBuilder GetCommand(Follower follower, LLSystem llsystem, HiveType htype)
     {
-        return Command.build().setStart(this::StartShooting).setExecute(() -> {
-                    this.UpdateFiring();})
+        return Command.build().setStart(this::StartShooting).setExecute(this::UpdateFiring)
                 .setDone(this::IsTimerElapsed).setEnd((EndCondition cond) -> {
                     this.StopShooting();
                 });
     }
-    public void UpdateFiring()
+    public double GetRotation()
     {
-        if (isShooting) {
-            Hive audience, field;
-
-            if (isRed)
-            {
-                audience = llSystem.GetHive(HiveType.RED_AUDIENCE);
-                field = llSystem.GetHive(HiveType.RED_FIELD);
-            } else {
-                audience = llSystem.GetHive(HiveType.BLUE_AUDIENCE);
-                field = llSystem.GetHive(HiveType.BLUE_FIELD);
-            }
-
-            double heading = follower.pose().heading();
-            Hive target = audience.IsUp(heading) ? audience : field;
-
-            Coordinate3D hivePos = target.CalculatePos(heading);
-
-            if (hivePos == null)
-                return;
-
-            Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0, follower.velocity().vx);
-//            curPollen = Ballistics.GetFireInfoWithVelocityInch(hivePos, velocity, heading, );
-
-//            shooterServoBig.setPosition(angle * R);
-//            shooterServoSmall.setPosition(angle * R);
-            if (curPollen != null)
-                shooterMotor.setVelocity(calculateMotorSpeed(curPollen.speed / 39.3700787402), AngleUnit.DEGREES);
-//            if (nectar != null)
-//                shooterMotorBig.setVelocity(calculateMotorSpeed(nectar.speed / 39.3700787402), AngleUnit.DEGREES);
-//            shooterMotorBig.setVelocity(calculateMotorSpeed(FIRE_SPEED));
-        }
+        return 0;
     }
+    public void Track()
+    {
+        double rot = GetRotation();
+        double roboRot = follower.pose().heading();
+        double relativeRot = rot - roboRot;
+
+    }
+//    public void UpdateFiring()
+//    {
+//        if (isShooting) {
+//            Hive audience, field;
+//
+//            if (isRed)
+//            {
+//                audience = llSystem.GetHive(HiveType.RED_AUDIENCE);
+//                field = llSystem.GetHive(HiveType.RED_FIELD);
+//            } else {
+//                audience = llSystem.GetHive(HiveType.BLUE_AUDIENCE);
+//                field = llSystem.GetHive(HiveType.BLUE_FIELD);
+//            }
+//
+//            double heading = follower.pose().heading() + yawServo.getController().getServoPosition();
+//            Hive target = audience.IsUp(heading) ? audience : field;
+//
+//            Coordinate3D hivePos = target.CalculatePos(heading);
+//
+//            if (hivePos == null)
+//                return;
+//
+//            Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0, follower.velocity().vx);
+//            curPollen = Ballistics.GetFireInfoTurretInch(hivePos, velocity, heading, );
+//
+////            shooterServoBig.setPosition(curNectar.launchAngle * R);
+//            pitchServo.setPosition(curPollen.launchAngle * R);
+//            if (curPollen != null)
+//                shooterMotor.setVelocity(calculateMotorSpeed(curPollen.speed / 39.3700787402), AngleUnit.DEGREES);
+////            if (nectar != null)
+////                shooterMotorBig.setVelocity(calculateMotorSpeed(nectar.speed / 39.3700787402), AngleUnit.DEGREES);
+////            shooterMotorBig.setVelocity(calculateMotorSpeed(FIRE_SPEED));
+//        }
+//    }
 
 }

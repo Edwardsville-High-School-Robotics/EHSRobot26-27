@@ -47,23 +47,38 @@ public class Ballistics {
     }
 
     // firing speed, firing angle
-    public static FireInfo GetFireInfo(Coordinate3D goalPos, double roboHeading, double minimumRange) {
+    public static FireInfo GetFireInfo(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double maxAngle) {
         FireInfo fireInfo = new FireInfo();
         fireInfo.launchAngle = 0;
         fireInfo.speed = 0;
 
+        double heightM = goalPos.y + Shooter.LL_OFFSET.y + Shooter.getYOffset(); // same height GetLaunchSpeed used
+
         // code that does stuff
         double CurrentFiringSpeed = STARTING_FIRING_SPEED;
         double angle = GetFiringAngleInch(goalPos, roboHeading, STARTING_FIRING_SPEED);
-        if (minimumRange > angle) {
-            while (minimumRange > angle) {
-                CurrentFiringSpeed /= 2;
-                angle = GetFiringAngleInch(goalPos, roboHeading, CurrentFiringSpeed);
-            }
 
+        // offset by velocity
+        double vy = Math.sin(Math.toRadians(angle)) * CurrentFiringSpeed;
+        double[] off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
+
+        if (off == null)
+            return null;
+
+        while (angle > maxAngle) {
+            CurrentFiringSpeed /= 1.25;
+            angle = GetFiringAngleInch(goalPos, roboHeading, CurrentFiringSpeed);
+            vy = Math.sin(Math.toRadians(angle)) * CurrentFiringSpeed;
+            off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
+
+            if (off == null)
+                return null;
         }
+
+
         fireInfo.speed = CurrentFiringSpeed;
         fireInfo.launchAngle = angle;
+        fireInfo.pointToLookAt = new Coordinate3D(goalPos.x + off[0], goalPos.y, goalPos.z + off[1]);
 
         return fireInfo;
 
@@ -99,12 +114,12 @@ public class Ballistics {
         return GetFireInfoVelocity(g, v, roboHeading, firingAngle, spin_k);
     }
 
-    public static FireInfo GetFireInfoTurretInch(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double firingAngle, double spin_k)
+    public static FireInfo GetFireInfoTurretInch(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double spin_k)
     {
         final double IN_PER_M = 39.3700787402;
         Coordinate3D g = new Coordinate3D(goalPos.x / IN_PER_M, -goalPos.y / IN_PER_M, goalPos.z / IN_PER_M);
         Coordinate3D v = new Coordinate3D(velocity.x / IN_PER_M, velocity.y / IN_PER_M, velocity.z / IN_PER_M);
-        return null;//GetFireInfo(g, roboHeading, firingAngle, spin_k);
+        return GetFireInfo(g, v, roboHeading, 90.0);
     }
 
 }
