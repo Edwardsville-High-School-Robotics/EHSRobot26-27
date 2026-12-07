@@ -38,7 +38,8 @@ public class Turret {
     static double yoffset = 0;
     private boolean isRed;
 
-    public static final Coordinate3D LL_OFFSET = new Coordinate3D(0,0,0); // offset of the shooter from the camera's position
+    public static final Coordinate3D LL_OFFSET = new Coordinate3D(0, 0, 0); // offset of the shooter from the camera's
+                                                                            // position
 
     FireInfo curPollen, curNectar;
     Follower follower;
@@ -48,8 +49,8 @@ public class Turret {
     final double P = 1;
     final double I = 0;
     final double D = 0;
-    public Turret(HardwareMap map, Follower follower, LLSystem llSystem, boolean isRed)
-    {
+
+    public Turret(HardwareMap map, Follower follower, LLSystem llSystem, boolean isRed) {
 
         shooterMotor = map.get(DcMotorEx.class, "shooter_motor");
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -71,59 +72,55 @@ public class Turret {
         pid = new PIDController(P, I, D);
     }
 
-    public boolean IsTimerElapsed()
-    {
+    public boolean IsTimerElapsed() {
         return shooterTimer.seconds() > SHOOT_TIME;
     }
 
-    public boolean IsShooting()
-    {
+    public boolean IsShooting() {
         return isShooting;
     }
 
-    public void StartShooting()
-    {
+    public void StartShooting() {
         isShooting = true;
         shooterTimer.reset();
     }
 
-    public void StopShooting()
-    {
+    public void StopShooting() {
         isShooting = false;
         shooterMotor.setVelocity(0);
     }
 
-    // calculated the motor speed (deg/s) required to shoot a ball at the desired velocity (m/s)
-    public double calculateMotorSpeed(double fireSpeed)
-    {
+    // calculated the motor speed (deg/s) required to shoot a ball at the desired
+    // velocity (m/s)
+    public double calculateMotorSpeed(double fireSpeed) {
         return 360 * fireSpeed / WHEEL_CIRCUMFERENCE;
     }
 
-    public CommandBuilder SpinUpCommand(Follower follower, LLSystem llsystem, HiveType htype)
-    {
+    public CommandBuilder SpinUpCommand(Follower follower, LLSystem llsystem, HiveType htype) {
         return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(() -> {
-                    return this.shooterMotor.getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(curPollen.speed / 39.3700787402) * MOTOR_SPEED_THRESHOLD;
+                    return this.shooterMotor
+                            .getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(curPollen.speed / 39.3700787402)
+                                    * MOTOR_SPEED_THRESHOLD;
                 });
     }
-    public CommandBuilder GetCommand(Follower follower, LLSystem llsystem, HiveType htype)
-    {
+
+    public CommandBuilder GetCommand(Follower follower, LLSystem llsystem, HiveType htype) {
         return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(this::IsTimerElapsed).setEnd((EndCondition cond) -> {
                     this.StopShooting();
                 });
     }
-    public double GetRotation()
-    {
+
+    public double GetRotation() {
         return 0;
     }
 
-    public void SetHive()
-    {
+    public void SetHive() {
 
     }
-    public void Track()
-    {
+
+    public void Track() {
         double rot = GetRotation();
         double roboRot = follower.pose().heading();
 
@@ -149,37 +146,49 @@ public class Turret {
         double pitch = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
         pitchServo.setPosition(pitch / 300); // servo has 300 degrees of range
     }
-//        if (isShooting) {
-//            Hive audience, field;
-//
-//            if (isRed)
-//            {
-//                audience = llSystem.GetHive(HiveType.RED_AUDIENCE);
-//                field = llSystem.GetHive(HiveType.RED_FIELD);
-//            } else {
-//                audience = llSystem.GetHive(HiveType.BLUE_AUDIENCE);
-//                field = llSystem.GetHive(HiveType.BLUE_FIELD);
-//            }
-//
-//            double heading = follower.pose().heading() + yawServo.getController().getServoPosition();
-//            Hive target = audience.IsUp(heading) ? audience : field;
-//
-//            Coordinate3D hivePos = target.CalculatePos(heading);
-//
-//            if (hivePos == null)
-//                return;
-//
-//            Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0, follower.velocity().vx);
-//            curPollen = Ballistics.GetFireInfoTurretInch(hivePos, velocity, heading, );
-//
-////            shooterServoBig.setPosition(curNectar.launchAngle * R);
-//            pitchServo.setPosition(curPollen.launchAngle * R);
-//            if (curPollen != null)
-//                shooterMotor.setVelocity(calculateMotorSpeed(curPollen.speed / 39.3700787402), AngleUnit.DEGREES);
-////            if (nectar != null)
-////                shooterMotorBig.setVelocity(calculateMotorSpeed(nectar.speed / 39.3700787402), AngleUnit.DEGREES);
-////            shooterMotorBig.setVelocity(calculateMotorSpeed(FIRE_SPEED));
-//        }
-//    }
+
+    public void Shoot() {
+        if (isShooting && curPollen != null) {
+            double targetSpeed = calculateMotorSpeed(curPollen.speed / 39.3700787402) * FIRE_MOTOR_SPEED_OFFSET;
+            shooterMotor.setVelocity(targetSpeed, AngleUnit.DEGREES);
+
+        }
+    }
+    // if (isShooting) {
+    // Hive audience, field;
+    //
+    // if (isRed)
+    // {
+    // audience = llSystem.GetHive(HiveType.RED_AUDIENCE);
+    // field = llSystem.GetHive(HiveType.RED_FIELD);
+    // } else {
+    // audience = llSystem.GetHive(HiveType.BLUE_AUDIENCE);
+    // field = llSystem.GetHive(HiveType.BLUE_FIELD);
+    // }
+    //
+    // double heading = follower.pose().heading() +
+    // yawServo.getController().getServoPosition();
+    // Hive target = audience.IsUp(heading) ? audience : field;
+    //
+    // Coordinate3D hivePos = target.CalculatePos(heading);
+    //
+    // if (hivePos == null)
+    // return;
+    //
+    // Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0,
+    // follower.velocity().vx);
+    // curPollen = Ballistics.GetFireInfoTurretInch(hivePos, velocity, heading, );
+    //
+    //// shooterServoBig.setPosition(curNectar.launchAngle * R);
+    // pitchServo.setPosition(curPollen.launchAngle * R);
+    // if (curPollen != null)
+    // shooterMotor.setVelocity(calculateMotorSpeed(curPollen.speed /
+    // 39.3700787402), AngleUnit.DEGREES);
+    //// if (nectar != null)
+    //// shooterMotorBig.setVelocity(calculateMotorSpeed(nectar.speed /
+    // 39.3700787402), AngleUnit.DEGREES);
+    //// shooterMotorBig.setVelocity(calculateMotorSpeed(FIRE_SPEED));
+    // }
+    // }
 
 }
