@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.common.Coordinate3D;
 import org.firstinspires.ftc.teamcode.common.FireInfo;
 import org.firstinspires.ftc.teamcode.common.Hive;
 import org.firstinspires.ftc.teamcode.common.HiveType;
+import org.firstinspires.ftc.teamcode.common.PIDController;
 
 public class Turret {
     public static final double FIRE_SPEED = 4;
@@ -43,6 +44,10 @@ public class Turret {
     Follower follower;
     LLSystem llSystem;
 
+    PIDController pid;
+    final double P = 1;
+    final double I = 0;
+    final double D = 0;
     public Turret(HardwareMap map, Follower follower, LLSystem llSystem, boolean isRed)
     {
 
@@ -50,9 +55,11 @@ public class Turret {
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         pitchServo = map.get(Servo.class, "pitch");
-        yawServo = map.get(Servo.class, "yaw");
+        yawServo = map.get(CRServo.class, "yaw");
         pitchServo.setDirection(Servo.Direction.FORWARD);
         yawServo.setDirection(CRServo.Direction.FORWARD);
+
+        pitchServo.scaleRange(0, .22); // 15 - 80 degrees
 
         isShooting = false;
         this.isRed = isRed;
@@ -60,6 +67,8 @@ public class Turret {
         this.llSystem = llSystem;
 
         shooterTimer = new Timer();
+
+        pid = new PIDController(P, I, D);
     }
 
     public boolean IsTimerElapsed()
@@ -92,15 +101,14 @@ public class Turret {
 
     public CommandBuilder SpinUpCommand(Follower follower, LLSystem llsystem, HiveType htype)
     {
-        return Command.build().setStart(this::StartShooting).setExecute(() -> {
-                    this.UpdateFiring();})
+        return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(() -> {
                     return this.shooterMotor.getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(curPollen.speed / 39.3700787402) * MOTOR_SPEED_THRESHOLD;
                 });
     }
     public CommandBuilder GetCommand(Follower follower, LLSystem llsystem, HiveType htype)
     {
-        return Command.build().setStart(this::StartShooting).setExecute(this::UpdateFiring)
+        return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(this::IsTimerElapsed).setEnd((EndCondition cond) -> {
                     this.StopShooting();
                 });
@@ -109,15 +117,38 @@ public class Turret {
     {
         return 0;
     }
+
+    public void SetHive()
+    {
+
+    }
     public void Track()
     {
         double rot = GetRotation();
         double roboRot = follower.pose().heading();
-        double relativeRot = rot - roboRot;
 
+        Hive h = llSystem.GetAllianceHive(isRed);
+
+        if (h == null) {
+            yawServo.setPower(0);
+            return;
+        }
+
+        Coordinate3D hPos = h.CalculatePos(roboRot + rot);
+
+        Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0, follower.velocity().vx);
+
+        curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot, 0);
+        double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
+
+        double targetRelAngle = targetGlobalAngle - roboRot;
+        double out = pid.Calculate(targetRelAngle, GetRotation());
+
+        yawServo.setPower(out);
+
+        double pitch = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
+        pitchServo.setPosition(pitch / 300); // servo has 300 degrees of range
     }
-//    public void UpdateFiring()
-//    {
 //        if (isShooting) {
 //            Hive audience, field;
 //

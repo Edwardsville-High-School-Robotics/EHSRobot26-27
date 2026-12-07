@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import static com.pedropathing.ivy.groups.Groups.parallel;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
@@ -151,8 +153,14 @@ public class TurretAutoRunner extends LinearOpMode {
 
         Scheduler.reset();
 
+
+        Command trackCommand = Command.build().setExecute(turret::Track).setDone(() -> {return false;});
+
         waitForStart();
-        autoRoutine.schedule();
+
+        Command autoCommand = parallel(trackCommand, autoRoutine);
+        autoCommand.schedule();
+
         AutoTimer.reset();
 
         while (opModeIsActive()) {
