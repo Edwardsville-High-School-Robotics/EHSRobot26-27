@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.systems;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -40,6 +45,13 @@ public class Flowerbar {
         LeftFlowerbarServo.setPosition(0.95);
         RightFlowerbarServo.setPosition(0.05);
         isLowered = false;
+    }
+
+    public Command LowerBarCommand() {
+        return sequential(instant(this::LowerArmbar), waitMs(500));
+    }
+    public Command RaiseBarCommand(){
+        return sequential(instant(this::RaiseArmbar), waitMs(500));
     }
 }
     

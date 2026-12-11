@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.systems;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -57,5 +62,12 @@ public class Feeder {
         isFeeding = false;
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setPower(0);
+    }
+
+    public Command StartFeedingCommand() {
+        return instant(this::StartFeeding);
+    }
+    public Command StopFeedingCommand(){
+        return instant(this::StopFeeding);
     }
 }

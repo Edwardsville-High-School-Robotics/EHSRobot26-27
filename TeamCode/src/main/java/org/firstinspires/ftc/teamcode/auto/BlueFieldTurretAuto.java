@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.auto;
 
 import static com.pedropathing.api.Paths.*;
+import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -79,10 +80,21 @@ public class BlueFieldTurretAuto {
             case FULL:
                 endCommand = sequential(
 
+                        /*
+                        navigator.feed(GARDEN),
+                        navigator.goToUpHive(),
+                        shoot,
+                        navigator.feed(CLOSEST_FLOWER),
+                        navigator.goToUpHive(),
+                        shoot,
+                        navigator.feed(CLOSEST_FLOWER),
+                        navigator.goToUpHive(),
+                        shoot
+                        */
                         startFeeding,
                         follow(follower, StartToGarden()),
                         stopFeeding,
-                        shoot,
+                        conditional(llsystem.IsHiveUp(HiveType.BLUE_FIELD), shoot, null),
                         follow(follower, GardenToOutEastFlower()),
                         bardown,
                         startFeeding,

@@ -10,6 +10,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -27,12 +28,15 @@ public class Turret {
     public static double FIRE_MOTOR_SPEED_OFFSET = 1.13;
     public static double MOTOR_SPEED_THRESHOLD = 0.85;
     double SHOOT_TIME = 3.0; // run shoot for 3 seconds
+    double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
+    double YAW_MOTOOR_TICKS_TO_DEG = 1.0f;
     private boolean isShooting;
     private Timer shooterTimer; // times how long we've been shooting
 
     DcMotorEx shooterMotor;
+    DcMotorEx shooterMotor2;
     Servo pitchServo;
-    CRServo yawServo;
+    DcMotorEx yawMotor;
     double R = 10;
     static double zoffset = 0;
     static double yoffset = 0;
@@ -53,12 +57,14 @@ public class Turret {
     public Turret(HardwareMap map, Follower follower, LLSystem llSystem, boolean isRed) {
 
         shooterMotor = map.get(DcMotorEx.class, "shooter_motor");
+        shooterMotor2 = map.get(DcMotorEx.class, "shooter_motor2");
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
 
         pitchServo = map.get(Servo.class, "pitch");
-        yawServo = map.get(CRServo.class, "yaw");
+        yawMotor = map.get(DcMotorEx.class, "yaw");
         pitchServo.setDirection(Servo.Direction.FORWARD);
-        yawServo.setDirection(CRServo.Direction.FORWARD);
+        yawMotor.setDirection(CRServo.Direction.FORWARD);
 
         pitchServo.scaleRange(0, .22); // 15 - 80 degrees
 
@@ -88,6 +94,7 @@ public class Turret {
     public void StopShooting() {
         isShooting = false;
         shooterMotor.setVelocity(0);
+        shooterMotor2.setVelocity(0);
     }
 
     // calculated the motor speed (deg/s) required to shoot a ball at the desired
@@ -113,7 +120,7 @@ public class Turret {
     }
 
     public double GetRotation() {
-        return 0;
+        return yawMotor.getCurrentPosition() * YAW_MOTOOR_TICKS_TO_DEG;
     }
 
     public void SetHive() {
@@ -127,7 +134,7 @@ public class Turret {
         Hive h = llSystem.GetAllianceHive(isRed);
 
         if (h == null) {
-            yawServo.setPower(0);
+            yawMotor.setPower(0);
             return;
         }
 
@@ -139,9 +146,9 @@ public class Turret {
         double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
 
         double targetRelAngle = targetGlobalAngle - roboRot;
-        double out = pid.Calculate(targetRelAngle, GetRotation());
+        double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
 
-        yawServo.setPower(out);
+        yawMotor.setVelocity(out,AngleUnit.DEGREES);
 
         double pitch = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
         pitchServo.setPosition(pitch / 300); // servo has 300 degrees of range
@@ -151,7 +158,7 @@ public class Turret {
         if (isShooting && curPollen != null) {
             double targetSpeed = calculateMotorSpeed(curPollen.speed / 39.3700787402) * FIRE_MOTOR_SPEED_OFFSET;
             shooterMotor.setVelocity(targetSpeed, AngleUnit.DEGREES);
-
+            shooterMotor2.setVelocity(targetSpeed, AngleUnit.DEGREES);
         }
     }
     // if (isShooting) {
