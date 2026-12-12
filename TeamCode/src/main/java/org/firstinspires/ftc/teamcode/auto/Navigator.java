@@ -31,6 +31,18 @@ public class Navigator {
     public static final Pose blueMiddle = eastFlowerOut;
     public static final Pose blueBottom = southFlowerOut;
 
+    public static final Pose redGardenStart = poseFactory.of(24, 9, 180);
+    public static final Pose redGardenEnd = poseFactory.of(9, 9, 180);
+    public static final Pose westFlowerOut = poseFactory.of(24, 46.5, 180);
+    public static final Pose westFlowerIn = poseFactory.of(12, 46.5, 180);
+    public static final Pose redFieldToMidCP = poseFactory.of(19.31, 85.13, 180);
+    public static final Pose northFlowerOut = poseFactory.of(47, 120, 90);
+    public static final Pose northFlowerIn = poseFactory.of(47, 132, 90);
+
+    public static final Pose redTop = northFlowerOut;
+    public static final Pose redMiddle = westFlowerOut;
+    public static final Pose redBottom = redGardenStart;
+
 
 
     private boolean isRed;
@@ -69,7 +81,12 @@ public class Navigator {
         }
         else
         {
-
+            if (follower.pose().distance(redTop) < 10)
+                return 2;
+            if (follower.pose().distance(redMiddle) < 10)
+                return 1;
+            if (follower.pose().distance(redBottom) < 10)
+                return 0;
         }
         return -1;
     }
@@ -91,7 +108,8 @@ public class Navigator {
         Pose start, in;
         if (isRed)
         {
-
+            start = redGardenStart;
+            in = redGardenEnd;
         }
         else
         {
@@ -104,10 +122,93 @@ public class Navigator {
                 feeder.StopFeedingCommand(),
                 follow(follower, Paths.line(in, start).constant(in)));
     }
+
+    private Command BottomToMid()
+    {
+        if(isRed)
+        {
+            return follow(follower, Paths.line(redGardenStart, westFlowerOut).constant(westFlowerOut));
+        }
+        else{
+            return follow(follower, Paths.curve(southFlowerOut, blueAudienceToMidCP, eastFlowerOut).linear(southFlowerOut, eastFlowerOut));
+        }
+    }
+
+    private Command MidToTop()
+    {
+        if(isRed)
+        {
+            return follow(follower, Paths.curve(westFlowerOut, redFieldToMidCP, northFlowerOut).linear(westFlowerOut, northFlowerOut));
+        }
+        else
+        {
+            return follow(follower, Paths.line(eastFlowerOut, blueGardenStart).constant(blueGardenStart));
+        }
+    }
+
+    private Command TopToMid()
+    {
+        if(isRed)
+        {
+            return follow(follower, Paths.curve(northFlowerOut, redFieldToMidCP, westFlowerOut).linear(westFlowerOut,northFlowerOut));
+        }
+        else {
+            return follow(follower, Paths.line(blueGardenStart, eastFlowerOut).constant(eastFlowerOut));
+        }
+    }
+
+    private Command MidToBottom()
+    {
+        if(isRed)
+        {
+            return follow(follower, Paths.line(westFlowerOut, redGardenStart).constant(redGardenStart));
+        }
+        else {
+            return follow(follower, Paths.curve(eastFlowerOut, blueAudienceToMidCP, southFlowerOut));
+        }
+    }
     public Command FeedClosest()
     {
         if (isRed)
-        {}
+        {
+            return lazy(()->{
+                Pose start = follower.pose();
+                switch (GetPoint())
+                {
+                    case 0: // audience
+                        if(fullPollen[0])
+                            return FeedFromGarden();
+                        if(fullPollen[1])
+                            return sequential(
+                                    BottomToMid(),
+                                    FeedFromFlower(westFlowerOut, westFlowerIn)
+                            );
+                        if(fullPollen[2])
+                            return sequential(
+                                    BottomToMid(),
+                                    MidToTop(),
+                                    FeedFromFlower(northFlowerOut, northFlowerIn)
+                            );
+                    case 1:
+                    case 2:
+                        if(fullPollen[2])
+                            return FeedFromFlower(start, northFlowerIn);
+                        if(fullPollen[1])
+                            return sequential(
+                                    TopToMid(),
+                                    FeedFromFlower(westFlowerOut, westFlowerIn)
+                            );
+                        if(fullPollen[0])
+                            return sequential(
+                                    TopToMid(),
+                                    MidToBottom(),
+                                    FeedFromGarden()
+                            );
+                    default:
+                        return null;
+                }
+            });
+        }
         else
         {
             return lazy(()->{
@@ -118,20 +219,31 @@ public class Navigator {
                             return FeedFromFlower(start, southFlowerIn);
                         if (fullPollen[1])
                             return sequential(
-                                    follow(follower, Paths.curve(start, blueAudienceToMidCP, eastFlowerOut).linear(start, eastFlowerOut)),
+                                    BottomToMid(),
                                     FeedFromFlower(eastFlowerOut, eastFlowerIn));
                         if (fullPollen[2])
                             return sequential(
-                                    follow(follower, Paths.curve(start, blueAudienceToMidCP, eastFlowerOut).linear(start, blueGardenStart)),
-                                    follow(follower, Paths.line(eastFlowerOut, blueGardenStart).constant(blueGardenStart)),
-
-                            )
+                                    BottomToMid(),
+                                    MidToTop(),
+                                    FeedFromGarden());
                     case 1:
 
                     case 2:
-
+                        if(fullPollen[2])
+                            return FeedFromGarden();
+                        if(fullPollen[1])
+                            return  sequential(
+                                    TopToMid(),
+                                    FeedFromFlower(eastFlowerOut,eastFlowerIn));
+                        if(fullPollen[0])
+                            return sequential(
+                                    TopToMid(),
+                                    MidToBottom(),
+                                    FeedFromGarden());
+                    default:
+                        return null;
                 }
-            })
+            });
         }
     }
 }
