@@ -50,6 +50,9 @@ public class PIDController {
     }
     public double Calculate(double target, double current)
     {
+        if (!Double.isFinite(prev))
+            Reset();
+
         double error = target - current;
 
         double slope = 0;

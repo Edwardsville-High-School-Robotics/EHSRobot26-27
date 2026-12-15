@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.systems;
 
+import static com.pedropathing.ivy.groups.Groups.sequential;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.CommandBuilder;
@@ -29,7 +31,7 @@ public class Turret {
     public static double MOTOR_SPEED_THRESHOLD = 0.85;
     double SHOOT_TIME = 3.0; // run shoot for 3 seconds
     double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
-    double YAW_MOTOOR_TICKS_TO_DEG = 1.0f;
+    double YAW_MOTOR_TICKS_TO_DEG = 1.0f;
     private boolean isShooting;
     private Timer shooterTimer; // times how long we've been shooting
 
@@ -48,13 +50,14 @@ public class Turret {
     FireInfo curPollen, curNectar;
     Follower follower;
     LLSystem llSystem;
+    Feeder feeder;
 
     PIDController pid;
     final double P = 1;
     final double I = 0;
     final double D = 0;
 
-    public Turret(HardwareMap map, Follower follower, LLSystem llSystem, boolean isRed) {
+    public Turret(HardwareMap map, Feeder feeder, Follower follower, LLSystem llSystem, boolean isRed) {
 
         shooterMotor = map.get(DcMotorEx.class, "shooter_motor");
         shooterMotor2 = map.get(DcMotorEx.class, "shooter_motor2");
@@ -72,6 +75,7 @@ public class Turret {
         this.isRed = isRed;
         this.follower = follower;
         this.llSystem = llSystem;
+        this.feeder = feeder;
 
         shooterTimer = new Timer();
 
@@ -89,12 +93,16 @@ public class Turret {
     public void StartShooting() {
         isShooting = true;
         shooterTimer.reset();
+        feeder.UnblockShooter();
+        feeder.StartFeeding();
     }
 
     public void StopShooting() {
         isShooting = false;
         shooterMotor.setVelocity(0);
         shooterMotor2.setVelocity(0);
+        feeder.BlockShooter();
+        feeder.StopFeeding();
     }
 
     // calculated the motor speed (deg/s) required to shoot a ball at the desired
@@ -103,7 +111,7 @@ public class Turret {
         return 360 * fireSpeed / WHEEL_CIRCUMFERENCE;
     }
 
-    public CommandBuilder SpinUpCommand(Follower follower, LLSystem llsystem, HiveType htype) {
+    public CommandBuilder SpinUpCommand() {
         return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(() -> {
                     return this.shooterMotor
@@ -112,15 +120,21 @@ public class Turret {
                 });
     }
 
-    public CommandBuilder GetCommand(Follower follower, LLSystem llsystem, HiveType htype) {
+    public CommandBuilder FireCommand() {
         return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
                 .setDone(this::IsTimerElapsed).setEnd((EndCondition cond) -> {
                     this.StopShooting();
                 });
     }
 
+    public CommandBuilder ShootCommand()
+    {
+        return sequential(SpinUpCommand(), FireCommand());
+    }
+
+
     public double GetRotation() {
-        return yawMotor.getCurrentPosition() * YAW_MOTOOR_TICKS_TO_DEG;
+        return yawMotor.getCurrentPosition() * YAW_MOTOR_TICKS_TO_DEG;
     }
 
     public void SetHive() {
@@ -129,7 +143,7 @@ public class Turret {
 
     public void Track() {
         double rot = GetRotation();
-        double roboRot = follower.pose().heading();
+        double roboRot = Math.toDegrees(follower.pose().heading());
 
         Hive h = llSystem.GetAllianceHive(isRed);
 
@@ -148,9 +162,13 @@ public class Turret {
         double targetRelAngle = targetGlobalAngle - roboRot;
         double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
 
+        if ((out > 0 && GetRotation() > 179) || (out < 0 && GetRotation() < -179))
+        {
+            out = 0;
+        }
         yawMotor.setVelocity(out,AngleUnit.DEGREES);
 
-        double pitch = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
+        double pitch = Math.toDegrees(Math.atan2(curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
         pitchServo.setPosition(pitch / 300); // servo has 300 degrees of range
     }
 

@@ -5,7 +5,7 @@ import static java.lang.Math.tan;
 import org.firstinspires.ftc.teamcode.systems.Shooter;
 
 public class Ballistics {
-    static final double STARTING_FIRING_SPEED = 3.0;
+    static final double STARTING_FIRING_SPEED = 5.0;
     public static double SPIN_K_POLLEN = 2.5;   // tune: start at 0, raise until long shots stop overshooting
     public static double SPIN_K_NECTAR = 2.1;   // tune: start at 0, raise until long shots stop overshooting
 
@@ -21,7 +21,7 @@ public class Ballistics {
         double discriminant = Math.pow(firingSpeed, 4) - 19.6 * Math.pow(firingSpeed, 2) * relativePos.y
                 - 96.04 * Math.pow(relativePos.z, 2);
         double answer = (Math.pow(firingSpeed, 2) - Math.sqrt(discriminant)) / (9.8 * relativePos.z);
-        return Math.atan(answer);
+        return Math.toDegrees(Math.atan(answer));
     }
 
     public static double GetLaunchSpeed(Coordinate3D goalPos, double roboHeading, double firingAngle, double spin_k) {
@@ -56,7 +56,7 @@ public class Ballistics {
 
         // code that does stuff
         double CurrentFiringSpeed = STARTING_FIRING_SPEED;
-        double angle = GetFiringAngleInch(goalPos, roboHeading, STARTING_FIRING_SPEED);
+        double angle = GetFiringAngle(goalPos, roboHeading, STARTING_FIRING_SPEED);
 
         // offset by velocity
         double vy = Math.sin(Math.toRadians(angle)) * CurrentFiringSpeed;
@@ -67,7 +67,7 @@ public class Ballistics {
 
         while (angle > maxAngle) {
             CurrentFiringSpeed /= 1.25;
-            angle = GetFiringAngleInch(goalPos, roboHeading, CurrentFiringSpeed);
+            angle = GetFiringAngle(goalPos, roboHeading, CurrentFiringSpeed);
             vy = Math.sin(Math.toRadians(angle)) * CurrentFiringSpeed;
             off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
 

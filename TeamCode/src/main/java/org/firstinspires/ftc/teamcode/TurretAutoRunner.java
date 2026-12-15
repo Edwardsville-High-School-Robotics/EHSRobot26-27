@@ -1,6 +1,9 @@
 package org.firstinspires.ftc.teamcode;
 
+import static com.pedropathing.ivy.commands.Commands.infinite;
+import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.groups.Groups.parallel;
+import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
@@ -14,21 +17,16 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.teamcode.auto.AutoMode;
-import org.firstinspires.ftc.teamcode.auto.BlueAudienceAuto;
-import org.firstinspires.ftc.teamcode.auto.BlueAudienceTurretAuto;
-import org.firstinspires.ftc.teamcode.auto.BlueFieldAuto;
-import org.firstinspires.ftc.teamcode.auto.BlueFieldTurretAuto;
-import org.firstinspires.ftc.teamcode.auto.RedAudienceAuto;
-import org.firstinspires.ftc.teamcode.auto.RedAudienceTurretAuto;
-import org.firstinspires.ftc.teamcode.auto.RedFieldAuto;
-import org.firstinspires.ftc.teamcode.auto.RedFieldTurretAuto;
+import org.firstinspires.ftc.teamcode.auto.Navigator;
+import org.firstinspires.ftc.teamcode.auto.TurretAutoRoutine;
+import org.firstinspires.ftc.teamcode.common.HiveType;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.systems.Feeder;
 import org.firstinspires.ftc.teamcode.systems.Flowerbar;
 import org.firstinspires.ftc.teamcode.systems.LLSystem;
 import org.firstinspires.ftc.teamcode.systems.Turret;
 
-@Autonomous(preselectTeleOp = "TeleopLL")
+@Autonomous(preselectTeleOp = "TurretTeleopLL")
 public class TurretAutoRunner extends LinearOpMode {
     private Timer AutoTimer;
     @Override
@@ -115,37 +113,41 @@ public class TurretAutoRunner extends LinearOpMode {
             telemetry.update();
         }
 
-        Turret turret = new Turret(hardwareMap, follower, llsystem, isRed);
+        Turret turret = new Turret(hardwareMap, feeder, follower, llsystem, isRed);
 
-        Command autoRoutine = null;
         Pose start = null;
+        HiveType hType;
 
         if (isRed)
         {
-            if (isAudience)
-            {
-                autoRoutine = RedAudienceTurretAuto.autoRoutine(follower, turret, feeder, flowerbar, llsystem, mode);
-                start = RedAudienceAuto.start;
-            }
-            else
-            {
-                autoRoutine = RedFieldTurretAuto.autoRoutine(follower, turret, feeder, flowerbar, llsystem, mode);
-                start = RedFieldAuto.start;
-            }
+            start = isAudience ? TurretAutoRoutine.redAudienceStart : TurretAutoRoutine.redFieldStart;
+            hType = isAudience ? HiveType.RED_AUDIENCE : HiveType.RED_FIELD;
+        } else {
+            start = isAudience ? TurretAutoRoutine.blueAudienceStart : TurretAutoRoutine.blueFieldStart;
+            hType = isAudience ? HiveType.BLUE_AUDIENCE : HiveType.BLUE_FIELD;
         }
-        else
-        {
-            if (isAudience)
-            {
-                autoRoutine = BlueAudienceTurretAuto.autoRoutine(follower, turret, feeder, flowerbar, llsystem, mode);
-                start = BlueAudienceAuto.start;
 
-            }
-            else
-            {
-                autoRoutine = BlueFieldTurretAuto.autoRoutine(follower, turret, feeder, flowerbar, llsystem, mode);
-                start = BlueFieldAuto.start;
-            }
+        follower.setPose(start);
+        Navigator nav = new Navigator(follower, flowerbar, feeder, llsystem, isRed, !isAudience); // audience is opposite of top
+
+
+
+        Command autoRoutine;
+        switch (mode)
+        {
+            case FULL:
+                autoRoutine = TurretAutoRoutine.Full(turret, nav);
+                break;
+            case START_TO_BOX:
+                autoRoutine = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
+                break;
+            case STAY_ON_SIDE:
+                autoRoutine = TurretAutoRoutine.StayOnSide(turret, llsystem, nav, hType);
+                break;
+            default:
+                telemetry.addData("Warning", "Unknown auto selected. Defaulting to start-to-box");
+                autoRoutine = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
+                break;
         }
 
         follower.setPose(start);
@@ -154,17 +156,25 @@ public class TurretAutoRunner extends LinearOpMode {
         Scheduler.reset();
 
 
-        Command trackCommand = Command.build().setExecute(turret::Track).setDone(() -> {return false;});
+        Command trackCommand = infinite(turret::Track);
+        Command detectCommand = infinite(llsystem::Detect);
 
         waitForStart();
+        flowerbar.RaiseArmbar();
 
-        Command autoCommand = parallel(trackCommand, autoRoutine);
+        Command reset = instant(() -> {
+           feeder.BlockShooter();
+           feeder.StopFeeding();
+           turret.StopShooting();
+           flowerbar.RaiseArmbar();
+        });
+
+        Command autoCommand = parallel(trackCommand, detectCommand, sequential(autoRoutine, reset));
         autoCommand.schedule();
 
         AutoTimer.reset();
 
         while (opModeIsActive()) {
-            flowerbar.RaiseArmbar();
             follower.update();
             Scheduler.execute();
 
@@ -175,9 +185,6 @@ public class TurretAutoRunner extends LinearOpMode {
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
                 telemetry.addData("Path number", follower.pathIndex());
-            }
-            if(AutoTimer.seconds() > 29.0){
-                flowerbar.AfterAutoArmbar();
             }
             telemetry.update();
         }
