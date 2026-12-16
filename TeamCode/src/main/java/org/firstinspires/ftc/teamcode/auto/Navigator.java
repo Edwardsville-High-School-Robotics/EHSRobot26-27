@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.auto;
 
+import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.lazy;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
@@ -120,7 +121,7 @@ public class Navigator {
                         return follow(follower, Paths.line(start, blueTop).constant(blueTop));
                     }
                 default:
-                    return Command.NOOP;
+                    return instant(()->{});
             }
         });
     }
@@ -352,7 +353,7 @@ public class Navigator {
                         if (fullPollen[0])
                         {
                             fullPollen[0] = false;
-                            return sequential(MidToTop(), FeedFromFlower(southFlowerOut, southFlowerIn));
+                            return sequential(MidToBottom(), FeedFromFlower(southFlowerOut, southFlowerIn));
                         }
                         return GoToBox();
                     case 2:
@@ -376,7 +377,7 @@ public class Navigator {
                         }
                         return GoToBox();
                     default:
-                        return Command.build(); // we don't know where we are, but we're likely at box
+                        return instant(()->{}); // we don't know where we are, but we're likely at box
                 }
             });
         }
@@ -392,7 +393,7 @@ public class Navigator {
                 {
                     case 0:
                         if (audience)
-                            return Command.build();
+                            return instant(()->{});
                         else
                             return sequential(BottomToMid(), MidToTop());
                     case 1:
@@ -402,11 +403,11 @@ public class Navigator {
                             return MidToTop();
                     case 2:
                         if (!audience)
-                            return Command.build();
+                            return instant(()->{});
                         else
                             return sequential(TopToMid(), MidToBottom());
                     default:
-                        return Command.build();
+                        return instant(()->{});
                 }
             }
             else
@@ -415,7 +416,7 @@ public class Navigator {
                 {
                     case 0:
                         if (audience)
-                            return Command.build();
+                            return instant(()->{});
                         else
                             return sequential(BottomToMid(), MidToTop());
                     case 1:
@@ -425,11 +426,11 @@ public class Navigator {
                             return MidToBottom();
                     case 2:
                         if (!audience)
-                            return Command.build();
+                            return instant(()->{});
                         else
                             return sequential(TopToMid(), MidToBottom());
                     default:
-                        return Command.build();
+                        return instant(()->{});
                 }
             }
         });

@@ -85,6 +85,7 @@ public class Feeder {
         isFeeding = false;
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setPower(IntakeMotorSpeed);
+        UnblockIntake();
     }
     public void StopReverse()
     {
@@ -92,6 +93,7 @@ public class Feeder {
         isFeeding = false;
         intakeMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         intakeMotor.setPower(0);
+        BlockIntake();
     }
 
     public Command StartFeedingCommand() {

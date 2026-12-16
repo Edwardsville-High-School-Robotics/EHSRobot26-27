@@ -2,7 +2,9 @@ package org.firstinspires.ftc.teamcode;
 
 import static com.pedropathing.ivy.commands.Commands.infinite;
 import static com.pedropathing.ivy.commands.Commands.instant;
+import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.parallel;
+import static com.pedropathing.ivy.groups.Groups.race;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import com.pedropathing.follower.Follower;
@@ -132,21 +134,21 @@ public class TurretAutoRunner extends LinearOpMode {
 
 
 
-        Command autoRoutine;
+        Command autoMode;
         switch (mode)
         {
             case FULL:
-                autoRoutine = TurretAutoRoutine.Full(turret, nav);
+                autoMode = TurretAutoRoutine.Full(turret, nav);
                 break;
             case START_TO_BOX:
-                autoRoutine = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
+                autoMode = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
                 break;
             case STAY_ON_SIDE:
-                autoRoutine = TurretAutoRoutine.StayOnSide(turret, llsystem, nav, hType);
+                autoMode = TurretAutoRoutine.StayOnSide(turret, llsystem, nav, hType);
                 break;
             default:
                 telemetry.addData("Warning", "Unknown auto selected. Defaulting to start-to-box");
-                autoRoutine = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
+                autoMode = TurretAutoRoutine.StartToBox(turret, llsystem, nav, hType);
                 break;
         }
 
@@ -169,7 +171,18 @@ public class TurretAutoRunner extends LinearOpMode {
            flowerbar.RaiseArmbar();
         });
 
-        Command autoCommand = parallel(trackCommand, detectCommand, sequential(autoRoutine, reset));
+        Command autoRoutine = sequential(
+            waitMs(delay * 1000),
+            race(
+                waitMs(25000 - delay * 1000),
+                autoMode
+            ),
+            sequential(
+                nav.GoToBox(),
+                reset
+            )
+        );
+        Command autoCommand = parallel(trackCommand, detectCommand, autoRoutine);
         autoCommand.schedule();
 
         AutoTimer.reset();

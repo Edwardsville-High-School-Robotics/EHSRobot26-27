@@ -77,22 +77,22 @@ public class LLSystem {
     {
         if (isRed)
         {
-            if (this.GetHive(HiveType.RED_FIELD).GetNumTags() > 0)
+            if (IsHiveUp(HiveType.RED_FIELD))
             {
                 return this.GetHive(HiveType.RED_FIELD);
             }
-            else if (this.GetHive(HiveType.RED_AUDIENCE).GetNumTags() > 0)
+            else if (IsHiveUp(HiveType.RED_AUDIENCE))
             {
                 return this.GetHive(HiveType.RED_AUDIENCE);
             }
         }
         else
         {
-            if (this.GetHive(HiveType.BLUE_FIELD).GetNumTags() > 0)
+            if (IsHiveUp(HiveType.BLUE_FIELD))
             {
                 return this.GetHive(HiveType.BLUE_FIELD);
             }
-            else if (this.GetHive(HiveType.BLUE_AUDIENCE).GetNumTags() > 0)
+            else if (IsHiveUp(HiveType.BLUE_AUDIENCE))
             {
                 return this.GetHive(HiveType.BLUE_AUDIENCE);
             }

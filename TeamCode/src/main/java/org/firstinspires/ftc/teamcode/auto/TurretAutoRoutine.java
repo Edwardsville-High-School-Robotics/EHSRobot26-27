@@ -37,44 +37,34 @@ public class TurretAutoRoutine {
     {
         return sequential(
                 nav.StartToClosestPoint(),
-                ShootWaitCommand(turret, llsystem, hType),
-                nav.GoToBox()
-        );
+                ShootWaitCommand(turret, llsystem, hType));
     }
 
     public static Command StayOnSide(Turret turret, LLSystem llsystem, Navigator nav, HiveType hType)
     {
-        return sequential(
-                race(
-                    waitMs(20000),
-                    sequential(
-                        nav.StartToClosestPoint(),
-                        ShootWaitCommand(turret, llsystem, hType),
-                        nav.FeedClosest(),
-                        nav.GoToHive(hType),
-                        ShootWaitCommand(turret, llsystem, hType))
-                ),
-                nav.GoToBox());
+        return race(
+                waitMs(20000),
+                sequential(
+                    nav.StartToClosestPoint(),
+                    ShootWaitCommand(turret, llsystem, hType),
+                    nav.FeedClosest(),
+                    nav.GoToHive(hType),
+                    ShootWaitCommand(turret, llsystem, hType))
+            );
     }
 
     public static Command Full(Turret turret, Navigator nav)
     {
         return sequential(
-                race(
-                        waitMs(25000),
-                        sequential(
-                            nav.StartToClosestPoint(),
-                            repeat(
-                                sequential(
-                                    nav.GoToUpHive(),
-                                    turret.ShootCommand(),
-                                    nav.FeedClosest()
-                                ),
-                                    3 // repeat this 3 times cause we have 3 sources of pollen.
-                            )
-                        )
-                ),
-                nav.GoToBox()
-        );
+                nav.StartToClosestPoint(),
+                repeat(
+                    sequential(
+                        nav.GoToUpHive(),
+                        turret.ShootCommand(),
+                        nav.FeedClosest()
+                    ),
+                        3 // repeat this 3 times cause we have 3 sources of pollen.
+                )
+            );
     }
 }

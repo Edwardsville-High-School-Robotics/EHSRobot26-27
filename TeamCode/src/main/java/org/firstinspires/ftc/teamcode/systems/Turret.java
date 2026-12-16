@@ -2,6 +2,8 @@ package org.firstinspires.ftc.teamcode.systems;
 
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
+import static org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.normalizeDegrees;
+
 import com.pedropathing.follower.Follower;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.CommandBuilder;
@@ -112,10 +114,10 @@ public class Turret {
     }
 
     public CommandBuilder SpinUpCommand() {
-        return Command.build().setStart(this::StartShooting).setExecute(this::Shoot)
+        return Command.build()
                 .setDone(() -> {
                     return this.shooterMotor
-                            .getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(curPollen.speed / 39.3700787402)
+                            .getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(Ballistics.STARTING_FIRING_SPEED)
                                     * MOTOR_SPEED_THRESHOLD;
                 });
     }
@@ -141,6 +143,7 @@ public class Turret {
 
     }
 
+
     public void Track() {
         double rot = GetRotation();
         double roboRot = Math.toDegrees(follower.pose().heading());
@@ -159,7 +162,7 @@ public class Turret {
         curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot, 0);
         double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
 
-        double targetRelAngle = targetGlobalAngle - roboRot;
+        double targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
         double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
 
         if ((out > 0 && GetRotation() > 179) || (out < 0 && GetRotation() < -179))
@@ -168,13 +171,14 @@ public class Turret {
         }
         yawMotor.setVelocity(out,AngleUnit.DEGREES);
 
-        double pitch = Math.toDegrees(Math.atan2(curPollen.pointToLookAt.y, -curPollen.pointToLookAt.x));
-        pitchServo.setPosition(pitch / 300); // servo has 300 degrees of range
+        double pitch = Math.toDegrees(Math.atan2(curPollen.pointToLookAt.y, Math.hypot(curPollen.pointToLookAt.x, curPollen.pointToLookAt.z)));
+        pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
+        pitchServo.setPosition(pitch);
     }
 
     public void Shoot() {
         if (isShooting && curPollen != null) {
-            double targetSpeed = calculateMotorSpeed(curPollen.speed / 39.3700787402) * FIRE_MOTOR_SPEED_OFFSET;
+            double targetSpeed = calculateMotorSpeed(curPollen.speed) * FIRE_MOTOR_SPEED_OFFSET;
             shooterMotor.setVelocity(targetSpeed, AngleUnit.DEGREES);
             shooterMotor2.setVelocity(targetSpeed, AngleUnit.DEGREES);
         }

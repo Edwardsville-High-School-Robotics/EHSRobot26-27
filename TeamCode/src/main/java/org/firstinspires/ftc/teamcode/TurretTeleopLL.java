@@ -103,11 +103,12 @@ public class TurretTeleopLL extends LinearOpMode {
                 isRed = false;
             else if (gamepad1.b)
                 isRed = true;
+
+            telemetry.update();
         }
         waitForStart();
 
         flowerbar.RaiseArmbar();
-        boolean isTracking = false;
 
         Turret turret = new Turret(hardwareMap, feeder, follower, llSystem, isRed);
 
@@ -119,10 +120,7 @@ public class TurretTeleopLL extends LinearOpMode {
 
         double tuningVal = 0.1;
 
-        boolean isRedAlliance = true;
-
         while (opModeIsActive()) {
-            pinpoint.update();
             double rx = -gamepad1.right_stick_x;
             double x = -gamepad1.left_stick_x;
             double y = gamepad1.left_stick_y;
@@ -174,11 +172,6 @@ public class TurretTeleopLL extends LinearOpMode {
                 mechWheels.SetIsLocal(!mechWheels.GetIsLocal()); // toggle is local
             }
 
-            if (gamepad1.bWasPressed())
-            {
-                isTracking = !isTracking;
-            }
-
             if (gamepad1.yWasPressed())
             {
                 if (turret.IsShooting())
@@ -193,43 +186,23 @@ public class TurretTeleopLL extends LinearOpMode {
                 else
                     flowerbar.LowerArmbar();
             }
-            if (gamepad1.backWasPressed())
-            {
-                isRedAlliance = !isRedAlliance;
-            }
 
-
-           llSystem.Detect();
-           turret.Track();
-
+            follower.localizer.update();
+            llSystem.Detect();
+            turret.Track();
+            turret.Shoot();
 
 
             mechWheels.SetSpeed(x, y, rx);
 
-            telemetry.addData("Teleop", "Is Red Alliance = " + isRedAlliance);
             telemetry.addData("Mechanum Wheels", "Global Pos = " + (mechWheels.GetIsLocal() ? "on" : "off"));
             telemetry.addData("Shooter", "Shooting = " + (turret.IsShooting() ? "yes" : "no"));
             telemetry.addData("PID", "Tuning val: " + tuningVal);
 //            telemetry.addData("PID", "P: " + pdController.GetP());
 //            telemetry.addData("PID", "I: " + pdController.GetI());
 //            telemetry.addData("PID", "D: " + pdController.GetD());
-            telemetry.addData("LLSystem", "Tracking = " + (isTracking ? "on" : "off"));
 //            telemetry.addData("LLSystem", "Hive Pos = " + targetPos.toString());
-            if (isTracking) {
-                telemetry.addData("LLSystem", "Rot Pow = " + rx);
 
-//                telemetry.addData("Shooter", "Gear Ratio = " + shooter.getRatio());
-//                telemetry.addData("Shooter", "Fire Rate Offset = " + shooter.getFireSpeedOffset());
-                telemetry.addData("Ballistics", "SPIN_K_POLLEN = " + Ballistics.SPIN_K_POLLEN);
-                telemetry.addData("Ballistics", "SPIN_K_NECTAR = " + Ballistics.SPIN_K_NECTAR);
-//                if (infoPollen != null)
-//                    telemetry.addData("Shooter", "Calculated Speed = " + shooter.calculateMotorSpeed(infoPollen.speed / 39.3700787402));
-//                if (infoNectar != null)
-//                    telemetry.addData("Shooter", "Calculated Speed = " + shooter.calculateMotorSpeed(infoNectar.speed / 39.3700787402));
-
-                telemetry.addData("Turret", "Rotation = " + turret.GetRotation());
-
-            }
             telemetry.update();
         }
         flowerbar.Reset();
