@@ -116,9 +116,11 @@ public class Turret {
     public CommandBuilder SpinUpCommand() {
         return Command.build()
                 .setDone(() -> {
+                    double speed = calculateMotorSpeed(Ballistics.STARTING_FIRING_SPEED)
+                            * MOTOR_SPEED_THRESHOLD;
+                    this.shooterMotor.setVelocity(speed, AngleUnit.DEGREES);
                     return this.shooterMotor
-                            .getVelocity(AngleUnit.DEGREES) >= calculateMotorSpeed(Ballistics.STARTING_FIRING_SPEED)
-                                    * MOTOR_SPEED_THRESHOLD;
+                            .getVelocity(AngleUnit.DEGREES) >= speed;
                 });
     }
 
@@ -171,7 +173,7 @@ public class Turret {
         }
         yawMotor.setVelocity(out,AngleUnit.DEGREES);
 
-        double pitch = Math.toDegrees(Math.atan2(curPollen.pointToLookAt.y, Math.hypot(curPollen.pointToLookAt.x, curPollen.pointToLookAt.z)));
+        double pitch = curPollen.launchAngle;
         pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
         pitchServo.setPosition(pitch);
     }
