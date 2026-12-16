@@ -178,6 +178,7 @@ public class TurretAutoRunner extends LinearOpMode {
                 autoMode
             ),
             sequential(
+                reset,
                 nav.GoToBox(),
                 reset
             )
