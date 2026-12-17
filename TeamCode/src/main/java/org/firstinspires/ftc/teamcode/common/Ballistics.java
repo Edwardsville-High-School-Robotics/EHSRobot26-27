@@ -56,7 +56,7 @@ public class Ballistics {
         // code that does stuff
         double distance = Math.hypot(goalPos.x, goalPos.z);
         double minSpeed = Math.sqrt(9.8 * (goalPos.y + Math.hypot(goalPos.y, distance)));
-        double CurrentFiringSpeed = Math.max(MAX_FIRING_SPEED, 1.05 * minSpeed);
+        double CurrentFiringSpeed = Math.min(MAX_FIRING_SPEED, 1.05 * minSpeed);
         double angle = GetFiringAngle(goalPos, roboHeading, CurrentFiringSpeed);
 
         // offset by velocity

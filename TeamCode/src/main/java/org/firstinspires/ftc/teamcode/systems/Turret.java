@@ -166,13 +166,18 @@ public class Turret {
             // sweep
             isTracking = false;
             double current = GetRotation();
-            if (Math.abs(current) > 179)
+            if (current > 179)
             {
-                isSweepingRight = !isSweepingRight;
+                isSweepingRight = true;
+            }
+            else if (current < -179)
+            {
+                isSweepingRight = false;
             }
             double direction = isSweepingRight ? -1 : 1;
             double speed = 180 / SWEEP_PERIOD * direction;
             yawMotor.setVelocity(speed,AngleUnit.DEGREES);
+            pid.Reset();
         }
         else
         {
