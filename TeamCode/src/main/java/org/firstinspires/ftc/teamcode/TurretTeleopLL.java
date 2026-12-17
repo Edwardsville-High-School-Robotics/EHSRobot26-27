@@ -70,7 +70,6 @@ public class TurretTeleopLL extends LinearOpMode {
         telemetry.update();
 
         Ballistics.SPIN_K_POLLEN = 2.11;
-        Ballistics.SPIN_K_NECTAR = 2.1;
 
         Limelight3A lime_light = hardwareMap.get(Limelight3A.class, "limelight");
 
@@ -88,8 +87,6 @@ public class TurretTeleopLL extends LinearOpMode {
         Feeder feeder = new Feeder(hardwareMap);
         Follower follower = Constants.create(hardwareMap);
         MechanumWheels mechWheels = new MechanumWheels(hardwareMap, MAX_DRIVE_POWER, parameters); // needs to be after follower because it sets motor directions
-
-        PIDController pdController = new PIDController(4.0, 0.0, 0.03);
 
         boolean isRed = false;
         while (!isStarted())
@@ -115,6 +112,10 @@ public class TurretTeleopLL extends LinearOpMode {
         // a = intake
         // b = track
         // y = shoot
+        // triggers = turret p
+        // bumpers = turret d
+        // dpad left/right = turret i
+        // dpad up/down = tuningVal
         // leftstick down = global/local toggle
         // rightstick down = invert intake
 
@@ -143,12 +144,16 @@ public class TurretTeleopLL extends LinearOpMode {
 
             if (gamepad1.dpadLeftWasPressed())
             {
-                Ballistics.SPIN_K_POLLEN -= tuningVal;
+//                Ballistics.SPIN_K_POLLEN -= tuningVal;
+                Turret.I -= tuningVal;
+
             }
 
             if (gamepad1.dpadRightWasPressed())
             {
-                Ballistics.SPIN_K_POLLEN += tuningVal;
+//                Ballistics.SPIN_K_POLLEN += tuningVal;
+                Turret.I += tuningVal;
+
             }
 
             if (gamepad1.rightStickButtonWasPressed())
@@ -161,11 +166,22 @@ public class TurretTeleopLL extends LinearOpMode {
 
             if(gamepad1.leftTriggerWasPressed())
             {
-                Ballistics.SPIN_K_NECTAR -= tuningVal;
+//                Turret.SWEEP_PERIOD -= tuningVal;
+                Turret.P -= tuningVal;
             }
             if(gamepad1.rightTriggerWasPressed())
             {
-                Ballistics.SPIN_K_NECTAR += tuningVal;
+//                Turret.SWEEP_PERIOD += tuningVal;
+                Turret.P += tuningVal;
+            }
+
+            if (gamepad1.leftBumperWasPressed())
+            {
+                Turret.D -= tuningVal;
+            }
+            if (gamepad1.rightBumperWasPressed())
+            {
+                Turret.D += tuningVal;
             }
 
             if (gamepad1.leftStickButtonWasPressed()) {
@@ -196,12 +212,14 @@ public class TurretTeleopLL extends LinearOpMode {
             mechWheels.SetSpeed(x, y, rx);
 
             telemetry.addData("Mechanum Wheels", "Global Pos = " + (mechWheels.GetIsLocal() ? "on" : "off"));
-            telemetry.addData("Shooter", "Shooting = " + (turret.IsShooting() ? "yes" : "no"));
-            telemetry.addData("PID", "Tuning val: " + tuningVal);
-//            telemetry.addData("PID", "P: " + pdController.GetP());
-//            telemetry.addData("PID", "I: " + pdController.GetI());
-//            telemetry.addData("PID", "D: " + pdController.GetD());
-//            telemetry.addData("LLSystem", "Hive Pos = " + targetPos.toString());
+            telemetry.addData("Tuning", "Tuning val: " + tuningVal);
+            telemetry.addData("Turret", "Shooting = " + (turret.IsShooting() ? "yes" : "no"));
+            telemetry.addData("Turret", "Angle = " + turret.GetRotation());
+            telemetry.addData("Turret", "Sweep Period = " + Turret.SWEEP_PERIOD);
+            telemetry.addData("Ballistics", "Spin-k = " + Ballistics.SPIN_K_POLLEN);
+            telemetry.addData("Turret", "P: " + Turret.P);
+            telemetry.addData("Turret", "I: " + Turret.I);
+            telemetry.addData("Turret", "D: " + Turret.D);
 
             telemetry.update();
         }

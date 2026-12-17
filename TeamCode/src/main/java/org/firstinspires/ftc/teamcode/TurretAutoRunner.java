@@ -21,6 +21,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.auto.AutoMode;
 import org.firstinspires.ftc.teamcode.auto.Navigator;
 import org.firstinspires.ftc.teamcode.auto.TurretAutoRoutine;
+import org.firstinspires.ftc.teamcode.common.Ballistics;
 import org.firstinspires.ftc.teamcode.common.HiveType;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.systems.Feeder;
@@ -33,7 +34,7 @@ public class TurretAutoRunner extends LinearOpMode {
     private Timer AutoTimer;
     @Override
     public void runOpMode() throws InterruptedException {
-        //Ballistics.SPIN_K_POLLEN = 2.8;
+        Ballistics.SPIN_K_POLLEN = 2.11;
 
         /*
             D-pad up - full path
@@ -41,8 +42,8 @@ public class TurretAutoRunner extends LinearOpMode {
             D-pad left - stay on side
 
             bumpers - delay
-            y - field
-            a - audience
+            y - audience
+            a - field
             b - red
             x - blue
         */

@@ -49,7 +49,7 @@ public class Navigator {
     public static final Pose blueBoxBottom =  poseFactory.of(132, 24, 180);
     public static final Pose blueBoxTop = poseFactory.of(132, 46, 180);
     public static final Pose redBoxBottom =  poseFactory.of(12, 96, 0);
-    public static final Pose redBoxTop =  poseFactory.of(12, 120, 180);
+    public static final Pose redBoxTop =  poseFactory.of(12, 120, 0);
 
 
     private boolean isRed, isTop;

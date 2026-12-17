@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.systems;
 
+import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
 import static org.firstinspires.ftc.robotcore.external.navigation.AngleUnit.normalizeDegrees;
@@ -26,17 +27,23 @@ import org.firstinspires.ftc.teamcode.common.Hive;
 import org.firstinspires.ftc.teamcode.common.HiveType;
 import org.firstinspires.ftc.teamcode.common.PIDController;
 
+import java.util.concurrent.TimeUnit;
+
 public class Turret {
-    public static final double FIRE_SPEED = 4;
-    final double WHEEL_CIRCUMFERENCE = 0.096 * Math.PI;
+    public static final double WHEEL_CIRCUMFERENCE = 0.096 * Math.PI;
+    public static double SWEEP_PERIOD = 4; // time for one sweep cycle
     public static double FIRE_MOTOR_SPEED_OFFSET = 1.13;
     public static double MOTOR_SPEED_THRESHOLD = 0.85;
-    double SHOOT_TIME = 3.0; // run shoot for 3 seconds
-    double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
-    double YAW_MOTOR_TICKS_TO_DEG = 1.0f;
+    public static double SHOOT_TIME = 3.0; // run shoot for 3 seconds
+    public static double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
+    public static double YAW_MOTOR_TICKS_TO_DEG = 1.0f;
+    public static double P = 0;
+    public static double I = 0;
+    public static double D = 0;
     private boolean isShooting;
+    private boolean isSweepingRight;
     private Timer shooterTimer; // times how long we've been shooting
-
+    private Timer trackTimer;
     DcMotorEx shooterMotor;
     DcMotorEx shooterMotor2;
     Servo pitchServo;
@@ -45,6 +52,7 @@ public class Turret {
     static double zoffset = 0;
     static double yoffset = 0;
     private boolean isRed;
+    private boolean isTracking;
 
     public static final Coordinate3D LL_OFFSET = new Coordinate3D(0, 0, 0); // offset of the shooter from the camera's
                                                                             // position
@@ -55,9 +63,6 @@ public class Turret {
     Feeder feeder;
 
     PIDController pid;
-    final double P = 1;
-    final double I = 0;
-    final double D = 0;
 
     public Turret(HardwareMap map, Feeder feeder, Follower follower, LLSystem llSystem, boolean isRed) {
 
@@ -74,12 +79,16 @@ public class Turret {
         pitchServo.scaleRange(0, .22); // 15 - 80 degrees
 
         isShooting = false;
+        isSweepingRight = false;
+        isTracking = false;
+
         this.isRed = isRed;
         this.follower = follower;
         this.llSystem = llSystem;
         this.feeder = feeder;
 
         shooterTimer = new Timer();
+        trackTimer = new Timer();
 
         pid = new PIDController(P, I, D);
     }
@@ -116,11 +125,12 @@ public class Turret {
     public CommandBuilder SpinUpCommand() {
         return Command.build()
                 .setDone(() -> {
-                    double speed = calculateMotorSpeed(Ballistics.STARTING_FIRING_SPEED)
+                    double speed = calculateMotorSpeed(curPollen.speed)
                             * MOTOR_SPEED_THRESHOLD;
                     this.shooterMotor.setVelocity(speed, AngleUnit.DEGREES);
-                    return this.shooterMotor
-                            .getVelocity(AngleUnit.DEGREES) >= speed;
+                    this.shooterMotor2.setVelocity(speed, AngleUnit.DEGREES);
+                    return this.shooterMotor.getVelocity(AngleUnit.DEGREES) >= speed &&
+                            this.shooterMotor2.getVelocity(AngleUnit.DEGREES) >= speed;
                 });
     }
 
@@ -133,7 +143,7 @@ public class Turret {
 
     public CommandBuilder ShootCommand()
     {
-        return sequential(SpinUpCommand(), FireCommand());
+        return sequential(waitUntil(()->{ return isTracking; }), SpinUpCommand(), FireCommand());
     }
 
 
@@ -141,41 +151,59 @@ public class Turret {
         return yawMotor.getCurrentPosition() * YAW_MOTOR_TICKS_TO_DEG;
     }
 
-    public void SetHive() {
-
-    }
-
-
     public void Track() {
+        double dt = trackTimer.seconds();
+        trackTimer.reset();
+
         double rot = GetRotation();
         double roboRot = Math.toDegrees(follower.pose().heading());
 
         Hive h = llSystem.GetAllianceHive(isRed);
 
+        double targetRelAngle = 0;
+        double pitch = 15;
         if (h == null) {
-            yawMotor.setPower(0);
-            return;
+            // sweep
+            isTracking = false;
+            double current = GetRotation();
+            if (Math.abs(current) > 179)
+            {
+                isSweepingRight = !isSweepingRight;
+            }
+            double direction = isSweepingRight ? -1 : 1;
+            double speed = 180 / SWEEP_PERIOD * direction;
+            yawMotor.setVelocity(speed,AngleUnit.DEGREES);
         }
-
-        Coordinate3D hPos = h.CalculatePos(roboRot + rot);
-
-        Coordinate3D velocity = new Coordinate3D(follower.velocity().vy, 0, follower.velocity().vx);
-
-        curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot, 0);
-        double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
-
-        double targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
-        double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
-
-        if ((out > 0 && GetRotation() > 179) || (out < 0 && GetRotation() < -179))
+        else
         {
-            out = 0;
-        }
-        yawMotor.setVelocity(out,AngleUnit.DEGREES);
+            Coordinate3D hPos = h.CalculatePos(roboRot + rot);
 
-        double pitch = curPollen.launchAngle;
-        pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
-        pitchServo.setPosition(pitch);
+            Coordinate3D velocity = new Coordinate3D(-follower.velocity().vy, 0, follower.velocity().vx);
+
+            curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot, 0);
+            double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
+
+            targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
+            isTracking = true;
+
+            pitch = curPollen.launchAngle;
+
+
+
+            pid.SetP(P);
+            pid.SetI(I);
+            pid.SetD(D);
+            double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
+
+            if ((out > 0 && GetRotation() > 179) || (out < 0 && GetRotation() < -179))
+            {
+                out = 0;
+            }
+            yawMotor.setVelocity(out,AngleUnit.DEGREES);
+
+            pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
+            pitchServo.setPosition(pitch);
+        }
     }
 
     public void Shoot() {

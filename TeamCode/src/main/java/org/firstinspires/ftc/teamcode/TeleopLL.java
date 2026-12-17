@@ -83,7 +83,7 @@ public class TeleopLL extends LinearOpMode {
         telemetry.update();
 
         Ballistics.SPIN_K_POLLEN = 2.11;
-        Ballistics.SPIN_K_NECTAR = 2.1;
+//        Ballistics.SPIN_K_NECTAR = 2.1;
 
         Limelight3A lime_light = hardwareMap.get(Limelight3A.class, "limelight");
 
@@ -184,11 +184,11 @@ public class TeleopLL extends LinearOpMode {
 
             if(gamepad1.leftTriggerWasPressed())
             {
-                Ballistics.SPIN_K_NECTAR -= tuningVal;
+//                Ballistics.SPIN_K_NECTAR -= tuningVal;
             }
             if(gamepad1.rightTriggerWasPressed())
             {
-                Ballistics.SPIN_K_NECTAR += tuningVal;
+//                Ballistics.SPIN_K_NECTAR += tuningVal;
             }
 
             intakeMotorSpeed = Range.clip(intakeMotorSpeed, -1, 1);
@@ -236,7 +236,7 @@ public class TeleopLL extends LinearOpMode {
            {
                Coordinate3D velocity = new Coordinate3D(-pinpoint.getVelY(DistanceUnit.INCH), 0, pinpoint.getVelX(DistanceUnit.INCH));
                infoPollen = Ballistics.GetFireInfoWithVelocityInch(targetPos, velocity, 0, Shooter.FIRE_ANGLE_POLLEN, Ballistics.SPIN_K_POLLEN);
-               infoNectar = Ballistics.GetFireInfoWithVelocityInch(targetPos, velocity, 0, Shooter.FIRE_ANGLE_NECTAR, Ballistics.SPIN_K_NECTAR);
+//               infoNectar = Ballistics.GetFireInfoWithVelocityInch(targetPos, velocity, 0, Shooter.FIRE_ANGLE_NECTAR, Ballistics.SPIN_K_NECTAR);
                if (infoPollen != null) {
                    infoPollen.pointToLookAt = new Coordinate3D(infoPollen.pointToLookAt.x + yOffset, infoPollen.pointToLookAt.y, infoPollen.pointToLookAt.z + xOffset);
                    double bearing = Math.toDegrees(Math.atan2(-infoPollen.pointToLookAt.x, infoPollen.pointToLookAt.z)); // field, CCW+
@@ -292,7 +292,7 @@ public class TeleopLL extends LinearOpMode {
                 telemetry.addData("Shooter", "Gear Ratio = " + shooter.getRatio());
                 telemetry.addData("Shooter", "Fire Rate Offset = " + shooter.getFireSpeedOffset());
                 telemetry.addData("Ballistics", "SPIN_K_POLLEN = " + Ballistics.SPIN_K_POLLEN);
-                telemetry.addData("Ballistics", "SPIN_K_NECTAR = " + Ballistics.SPIN_K_NECTAR);
+//                telemetry.addData("Ballistics", "SPIN_K_NECTAR = " + Ballistics.SPIN_K_NECTAR);
                 if (infoPollen != null)
                     telemetry.addData("Shooter", "Calculated Speed = " + shooter.calculateMotorSpeed(infoPollen.speed / 39.3700787402));
                 if (infoNectar != null)
