@@ -31,9 +31,10 @@ import java.util.concurrent.TimeUnit;
 
 public class Turret {
     public static final double WHEEL_CIRCUMFERENCE = 0.096 * Math.PI;
+    public static final double MAX_TURRET_ROTATION = 125; // a lot of buffer just in case (until we've tuned)
     public static double SWEEP_PERIOD = 4; // time for one sweep cycle
     public static double FIRE_MOTOR_SPEED_OFFSET = 1.13;
-    public static double MOTOR_SPEED_THRESHOLD = 0.85;
+    public static double MOTOR_SPEED_THRESHOLD = 0.95;
     public static double SHOOT_TIME = 3.0; // run shoot for 3 seconds
     public static double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
     public static double YAW_MOTOR_TICKS_TO_DEG = 1.0f;
@@ -43,7 +44,6 @@ public class Turret {
     private boolean isShooting;
     private boolean isSweepingRight;
     private Timer shooterTimer; // times how long we've been shooting
-    private Timer trackTimer;
     DcMotorEx shooterMotor;
     DcMotorEx shooterMotor2;
     Servo pitchServo;
@@ -53,9 +53,6 @@ public class Turret {
     static double yoffset = 0;
     private boolean isRed;
     private boolean isTracking;
-
-    public static final Coordinate3D LL_OFFSET = new Coordinate3D(0, 0, 0); // offset of the shooter from the camera's
-                                                                            // position
 
     FireInfo curPollen, curNectar;
     Follower follower;
@@ -88,7 +85,6 @@ public class Turret {
         this.feeder = feeder;
 
         shooterTimer = new Timer();
-        trackTimer = new Timer();
 
         pid = new PIDController(P, I, D);
     }
@@ -125,12 +121,12 @@ public class Turret {
     public CommandBuilder SpinUpCommand() {
         return Command.build()
                 .setDone(() -> {
-                    double speed = calculateMotorSpeed(curPollen.speed)
-                            * MOTOR_SPEED_THRESHOLD;
-                    this.shooterMotor.setVelocity(speed, AngleUnit.DEGREES);
-                    this.shooterMotor2.setVelocity(speed, AngleUnit.DEGREES);
-                    return this.shooterMotor.getVelocity(AngleUnit.DEGREES) >= speed &&
-                            this.shooterMotor2.getVelocity(AngleUnit.DEGREES) >= speed;
+                    if (curPollen == null) return false;
+                    double speed = calculateMotorSpeed(curPollen.speed) * FIRE_MOTOR_SPEED_OFFSET;
+                    shooterMotor.setVelocity(speed, AngleUnit.DEGREES);
+                    shooterMotor2.setVelocity(speed, AngleUnit.DEGREES);
+                    return shooterMotor.getVelocity(AngleUnit.DEGREES) >= speed * MOTOR_SPEED_THRESHOLD &&
+                            shooterMotor2.getVelocity(AngleUnit.DEGREES) >= speed * MOTOR_SPEED_THRESHOLD;
                 });
     }
 
@@ -152,9 +148,6 @@ public class Turret {
     }
 
     public void Track() {
-        double dt = trackTimer.seconds();
-        trackTimer.reset();
-
         double rot = GetRotation();
         double roboRot = Math.toDegrees(follower.pose().heading());
 
@@ -166,11 +159,11 @@ public class Turret {
             // sweep
             isTracking = false;
             double current = GetRotation();
-            if (current > 179)
+            if (current > MAX_TURRET_ROTATION)
             {
                 isSweepingRight = true;
             }
-            else if (current < -179)
+            else if (current < -MAX_TURRET_ROTATION)
             {
                 isSweepingRight = false;
             }
@@ -185,11 +178,19 @@ public class Turret {
 
             Coordinate3D velocity = new Coordinate3D(-follower.velocity().vy, 0, follower.velocity().vx);
 
-            curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot, 0);
+            curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot);
+            if (curPollen == null)
+            {
+                isTracking = false;
+                yawMotor.setVelocity(0);
+                pid.Reset();
+                return;
+            }
+
             double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
 
             targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
-            isTracking = true;
+            isTracking = Math.abs(targetRelAngle) <= MAX_TURRET_ROTATION;
 
             pitch = curPollen.launchAngle;
 
@@ -200,7 +201,7 @@ public class Turret {
             pid.SetD(D);
             double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
 
-            if ((out > 0 && GetRotation() > 179) || (out < 0 && GetRotation() < -179))
+            if ((out > 0 && GetRotation() > MAX_TURRET_ROTATION) || (out < 0 && GetRotation() < -MAX_TURRET_ROTATION))
             {
                 out = 0;
             }

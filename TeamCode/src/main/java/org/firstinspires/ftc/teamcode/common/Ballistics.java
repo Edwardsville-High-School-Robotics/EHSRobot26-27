@@ -3,31 +3,25 @@ package org.firstinspires.ftc.teamcode.common;
 import static java.lang.Math.tan;
 
 import org.firstinspires.ftc.teamcode.systems.Shooter;
+import org.firstinspires.ftc.teamcode.systems.Turret;
 
 public class Ballistics {
     public static final double MAX_FIRING_SPEED = 7.0;
-    public static double SPIN_K_POLLEN = 1.0;   // tune: start at 0, raise until long shots stop overshooting
+    public static double SPIN_K_POLLEN = 0;   // tune: start at 0, raise until long shots stop undershooting
 
     public static double GetFiringAngle(Coordinate3D goalPos, double roboHeading, double firingSpeed) {
 
         Coordinate3D relativePos = Matrix.RotateCoord(goalPos, 0, roboHeading, 0);
 
-        relativePos.x += Shooter.LL_OFFSET.x;
-        relativePos.y += Shooter.LL_OFFSET.y + Shooter.getYOffset();
-        relativePos.z += Shooter.LL_OFFSET.z + Shooter.getZOffset();
-
         double distance = Math.hypot(relativePos.x, relativePos.z);
         double discriminant = Math.pow(firingSpeed, 4) - 19.6 * Math.pow(firingSpeed, 2) * relativePos.y
                 - 96.04 * Math.pow(distance, 2);
-        double answer = (Math.pow(firingSpeed, 2) + Math.sqrt(discriminant)) / (9.8 * distance);
+        double answer = (Math.pow(firingSpeed, 2) + Math.sqrt(Math.max(0,discriminant))) / (9.8 * distance);
         return Math.toDegrees(Math.atan(answer));
     }
 
     public static double GetLaunchSpeed(Coordinate3D goalPos, double roboHeading, double firingAngle, double spin_k) {
         Coordinate3D rel = Matrix.RotateCoord(goalPos, 0, roboHeading, 0);
-        rel.x += Shooter.LL_OFFSET.x;
-        rel.y += Shooter.LL_OFFSET.y + Shooter.getYOffset();
-        rel.z += Shooter.LL_OFFSET.z + Shooter.getZOffset();
 
         double A = Math.toRadians(firingAngle);
         double c = Math.cos(A);
@@ -46,29 +40,39 @@ public class Ballistics {
     }
 
     // firing speed, firing angle
-    public static FireInfo GetFireInfo(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double maxAngle) {
+    public static FireInfo GetFireInfo(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading) {
         FireInfo fireInfo = new FireInfo();
         fireInfo.launchAngle = 0;
         fireInfo.speed = 0;
 
-        double heightM = goalPos.y + Shooter.LL_OFFSET.y + Shooter.getYOffset(); // same height GetLaunchSpeed used
+        double heightM = goalPos.y;
 
-        // code that does stuff
-        double distance = Math.hypot(goalPos.x, goalPos.z);
-        double minSpeed = Math.sqrt(9.8 * (goalPos.y + Math.hypot(goalPos.y, distance)));
-        double CurrentFiringSpeed = Math.min(MAX_FIRING_SPEED, 1.05 * minSpeed);
-        double angle = GetFiringAngle(goalPos, roboHeading, CurrentFiringSpeed);
+        double tx = goalPos.x, tz = goalPos.z, v = 0, angle = Double.NaN;
+        for (int i = 0; i < 3; i++) {
+            Coordinate3D target = new Coordinate3D(tx, goalPos.y, tz);
 
-        // offset by velocity
-        double vy = Math.sin(Math.toRadians(angle)) * CurrentFiringSpeed;
-        double[] off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
+            double d = Math.hypot(tx, tz);
+            double minSpeed = Math.sqrt(9.8 * (heightM + Math.hypot(heightM, d)));
 
-        if (off == null)
-            return null;
+            if (minSpeed > MAX_FIRING_SPEED) return null;   // out of range
 
-        fireInfo.speed = CurrentFiringSpeed;
+            angle = GetFiringAngle(target, roboHeading, minSpeed);
+            v = GetLaunchSpeed(target, roboHeading, angle, SPIN_K_POLLEN);
+
+            if (Double.isNaN(angle) || Double.isNaN(v) || v > MAX_FIRING_SPEED) return null;
+
+            double vy = Math.sin(Math.toRadians(angle)) * v;
+            double[] off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
+
+            if (off == null) return null;
+
+            tx = goalPos.x + off[0];
+            tz = goalPos.z + off[1];
+        }
+
+        fireInfo.speed = v;
         fireInfo.launchAngle = angle;
-        fireInfo.pointToLookAt = new Coordinate3D(goalPos.x + off[0], goalPos.y, goalPos.z + off[1]);
+        fireInfo.pointToLookAt = new Coordinate3D(tx, goalPos.y, tz);
 
         return fireInfo;
 
@@ -82,19 +86,26 @@ public class Ballistics {
     }
 
     public static FireInfo GetFireInfoVelocity(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double firingAngle, double spin_k) {
-        double speed = GetLaunchSpeed(goalPos, roboHeading, firingAngle, spin_k) * Shooter.FIRE_MOTOR_SPEED_OFFSET;
-        if (Double.isNaN(speed)) return null;
 
-        double vy = Math.sin(Math.toRadians(firingAngle)) * speed;
-        double heightM = goalPos.y + Shooter.LL_OFFSET.y + Shooter.getYOffset(); // same height GetLaunchSpeed used
-        double[] off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
-        if (off == null) return null;
-
-        FireInfo info = new FireInfo();
-        info.launchAngle = firingAngle;
-        info.speed = speed;
-        info.pointToLookAt = new Coordinate3D(goalPos.x + off[0], goalPos.y, goalPos.z + off[1]);
-        return info;
+        FireInfo fireInfo = new FireInfo();
+        double heightM = goalPos.y;
+        double tx = goalPos.x, tz = goalPos.z, v = 0, angle = Double.NaN;
+        for (int i = 0; i < 3; i++) {
+            double d = Math.hypot(tx, tz);
+            double minSpeed = Math.sqrt(9.8 * (heightM + Math.hypot(heightM, d)));
+            if (minSpeed > MAX_FIRING_SPEED) return null;   // out of range
+            v = Math.min(MAX_FIRING_SPEED, 1.05 * minSpeed);
+            angle = GetFiringAngle(new Coordinate3D(tx, goalPos.y, tz), roboHeading, v);
+            double vy = Math.sin(Math.toRadians(angle)) * v;
+            double[] off = GetVelocityOffset(heightM, velocity.x, velocity.z, vy);
+            if (off == null || Double.isNaN(angle)) return null;
+            tx = goalPos.x + off[0];
+            tz = goalPos.z + off[1];
+        }
+        fireInfo.speed = v;
+        fireInfo.launchAngle = angle;
+        fireInfo.pointToLookAt = new Coordinate3D(tx, goalPos.y, tz);
+        return fireInfo;
     }
 
     public static FireInfo GetFireInfoWithVelocityInch(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double firingAngle, double spin_k) {
@@ -104,12 +115,12 @@ public class Ballistics {
         return GetFireInfoVelocity(g, v, roboHeading, firingAngle, spin_k);
     }
 
-    public static FireInfo GetFireInfoTurretInch(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading, double spin_k)
+    public static FireInfo GetFireInfoTurretInch(Coordinate3D goalPos, Coordinate3D velocity, double roboHeading)
     {
         final double IN_PER_M = 39.3700787402;
         Coordinate3D g = new Coordinate3D(goalPos.x / IN_PER_M, -goalPos.y / IN_PER_M, goalPos.z / IN_PER_M);
         Coordinate3D v = new Coordinate3D(velocity.x / IN_PER_M, velocity.y / IN_PER_M, velocity.z / IN_PER_M);
-        return GetFireInfo(g, v, roboHeading, 90.0);
+        return GetFireInfo(g, v, roboHeading);
     }
 
 }

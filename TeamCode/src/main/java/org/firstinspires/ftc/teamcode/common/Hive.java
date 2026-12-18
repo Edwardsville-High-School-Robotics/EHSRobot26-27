@@ -80,7 +80,6 @@ public class Hive {
             estimateFirePos.x = globalFireOffset.x + position.x;
             estimateFirePos.y = globalFireOffset.y + position.y;
             estimateFirePos.z = globalFireOffset.z + position.z;
-//            estimateFirePos = Matrix.RotateCoord(estimateFirePos, -LLSystem.LL_Y_ANGLE_OFFSET, 0, 0);
 
             pose.x += estimateFirePos.x;
             pose.y += estimateFirePos.y;
@@ -94,6 +93,10 @@ public class Hive {
         pose.x /= GetNumTags();
         pose.y /= GetNumTags();
         pose.z /= GetNumTags();
+
+        pose.x += LLSystem.LL_OFFSET.x;
+        pose.y += LLSystem.LL_OFFSET.y;
+        pose.z += LLSystem.LL_OFFSET.z;
 
         pose = Matrix.RotateCoord(pose, 0, -robotRotation, 0);
 

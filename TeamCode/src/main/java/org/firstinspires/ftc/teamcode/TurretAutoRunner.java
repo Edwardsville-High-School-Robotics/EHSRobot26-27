@@ -34,8 +34,6 @@ public class TurretAutoRunner extends LinearOpMode {
     private Timer AutoTimer;
     @Override
     public void runOpMode() throws InterruptedException {
-        Ballistics.SPIN_K_POLLEN = 2.11;
-
         /*
             D-pad up - full path
             D-pad down - start to box
