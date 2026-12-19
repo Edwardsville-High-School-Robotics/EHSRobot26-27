@@ -9,6 +9,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class Flowerbar {
+    public static double UP_SERVO = .75;
+    public static double DOWN_SERVO = .43;
     private Servo LeftFlowerbarServo;
     private Servo RightFlowerbarServo;
     private boolean isLowered;
@@ -25,26 +27,23 @@ public class Flowerbar {
 
     public void Reset()
     {
-        LeftFlowerbarServo.setPosition(.80);
-        RightFlowerbarServo.setPosition(0.20);
+        LowerArmbar();
     }
     public void LowerArmbar() {
-        LeftFlowerbarServo.setPosition(0.43);
-        RightFlowerbarServo.setPosition(0.57);
+        LeftFlowerbarServo.setPosition(DOWN_SERVO);
+        RightFlowerbarServo.setPosition(1-DOWN_SERVO);
 
        isLowered = true;
     }
     public void RaiseArmbar() {
-        LeftFlowerbarServo.setPosition(0.75);
-        RightFlowerbarServo.setPosition(0.25);
+        LeftFlowerbarServo.setPosition(UP_SERVO);
+        RightFlowerbarServo.setPosition(1 - UP_SERVO);
     
        isLowered = false;
     }
     public void AfterAutoArmbar()
     {
-        LeftFlowerbarServo.setPosition(0.95);
-        RightFlowerbarServo.setPosition(0.05);
-        isLowered = false;
+        Reset();
     }
 
     public Command LowerBarCommand() {

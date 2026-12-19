@@ -218,6 +218,8 @@ public class TurretTeleopLL extends LinearOpMode {
             telemetry.addData("Turret", "P: " + Turret.P);
             telemetry.addData("Turret", "I: " + Turret.I);
             telemetry.addData("Turret", "D: " + Turret.D);
+//            telemetry.addData("Armbar", "UP: " + Flowerbar.UP_SERVO);
+//            telemetry.addData("Armbar", "DOWN: " + Flowerbar.DOWN_SERVO);
 
             telemetry.update();
         }
