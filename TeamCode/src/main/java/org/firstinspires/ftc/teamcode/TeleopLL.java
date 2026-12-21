@@ -172,20 +172,26 @@ public class TeleopLL extends LinearOpMode {
 
             if (gamepad1.leftBumperWasPressed())
             {
-                shooter.UpdateFireRateOffset(-tuningVal);
+//                shooter.UpdateFireRateOffset(-tuningVal);
+                Flowerbar.UP_SERVO -= tuningVal;
             }
             if (gamepad1.rightBumperWasPressed())
             {
-                shooter.UpdateFireRateOffset(tuningVal);
+//                shooter.UpdateFireRateOffset(tuningVal);
+                Flowerbar.UP_SERVO += tuningVal;
             }
 
             if(gamepad1.leftTriggerWasPressed())
             {
 //                Ballistics.SPIN_K_NECTAR -= tuningVal;
+                Flowerbar.DOWN_SERVO -= tuningVal;
+
             }
             if(gamepad1.rightTriggerWasPressed())
             {
 //                Ballistics.SPIN_K_NECTAR += tuningVal;
+                Flowerbar.DOWN_SERVO += tuningVal;
+
             }
 
             intakeMotorSpeed = Range.clip(intakeMotorSpeed, -1, 1);
@@ -269,7 +275,14 @@ public class TeleopLL extends LinearOpMode {
            }
 
 
-
+            if (flowerbar.IsLowered())
+            {
+                flowerbar.LowerArmbar();
+            }
+            else
+            {
+                flowerbar.RaiseArmbar();
+            }
             mechWheels.SetSpeed(x, y, rx);
 
             telemetry.addData("Teleop", "Is Red Alliance = " + isRedAlliance);

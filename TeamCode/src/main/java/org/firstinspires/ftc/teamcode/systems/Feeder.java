@@ -23,8 +23,8 @@ public class Feeder {
     {
         shooterBlockServo = map.get(Servo.class, "shooter_blocker");
         shooterBlockServo.setPosition(0);
-        feederBlockServo = map.get(Servo.class, "intake_blocker");
-        feederBlockServo.setPosition(0);
+//        feederBlockServo = map.get(Servo.class, "intake_blocker");
+//        feederBlockServo.setPosition(0);
         intakeMotor = map.get(DcMotorEx.class, "artifact_feeder");
         intakeMotor.setDirection(DcMotorSimple.Direction.FORWARD);
         isFeeding = false;
@@ -42,11 +42,11 @@ public class Feeder {
 
     public void BlockIntake()
     {
-        feederBlockServo.setPosition(0);
+        //feederBlockServo.setPosition(0);
     }
     public void UnblockIntake()
     {
-        feederBlockServo.setPosition(1);
+        //feederBlockServo.setPosition(1);
     }
 
 

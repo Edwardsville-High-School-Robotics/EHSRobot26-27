@@ -9,8 +9,8 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class Flowerbar {
-    public static double UP_SERVO = .75;
-    public static double DOWN_SERVO = .43;
+    public static double UP_SERVO = 0.3;//.75;
+    public static double DOWN_SERVO = 0.0;//.43;
     private Servo LeftFlowerbarServo;
     private Servo RightFlowerbarServo;
     private boolean isLowered;

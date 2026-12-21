@@ -2,6 +2,14 @@ package org.firstinspires.ftc.teamcode.common;
 
 import androidx.annotation.NonNull;
 
+import com.pedropathing.math.Pose;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
+import org.firstinspires.ftc.robotcore.external.navigation.Position;
+import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
+
 import java.text.DecimalFormat;
 
 public class Coordinate3D {
@@ -31,6 +39,17 @@ public class Coordinate3D {
         return new double[] {x, y, z};
     }
 
+    public Coordinate3D Sub(Coordinate3D b)
+    {
+        return new Coordinate3D(x-b.x, y-b.y, z-b.z);
+    }
+
+    public Coordinate3D Add(Coordinate3D b)
+    {
+        return new Coordinate3D(x+b.x, y+b.y, z+b.z);
+
+    }
+
     public double Length()
     {
         return Math.sqrt(x*x + y*y + z*z);
@@ -41,6 +60,12 @@ public class Coordinate3D {
         this.y = y;
         this.z = z;
     }
+
+    public Pose3D ToPose3D()
+    {
+        return new Pose3D(new Position(DistanceUnit.INCH, x, y, z, 0), new YawPitchRollAngles(AngleUnit.DEGREES,0,0,0,0));
+    }
+
 
     @NonNull
     @Override

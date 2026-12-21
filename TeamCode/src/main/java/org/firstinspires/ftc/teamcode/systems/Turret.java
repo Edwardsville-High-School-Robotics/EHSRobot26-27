@@ -11,6 +11,7 @@ import com.pedropathing.ivy.CommandBuilder;
 import com.pedropathing.ivy.behaviors.EndCondition;
 import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -30,14 +31,15 @@ import org.firstinspires.ftc.teamcode.common.PIDController;
 import java.util.concurrent.TimeUnit;
 
 public class Turret {
+    public static final double SEE_THRESHOLD = 3; //must be 3 degrees away from target angle to shoot
     public static final double WHEEL_CIRCUMFERENCE = 0.096 * Math.PI;
-    public static final double MAX_TURRET_ROTATION = 125; // a lot of buffer just in case (until we've tuned)
+    public static final double MAX_TURRET_ROTATION = 75; // a lot of buffer just in case (until we've tuned)
     public static double SWEEP_PERIOD = 4; // time for one sweep cycle
     public static double FIRE_MOTOR_SPEED_OFFSET = 1.13;
     public static double MOTOR_SPEED_THRESHOLD = 0.95;
     public static double SHOOT_TIME = 3.0; // run shoot for 3 seconds
     public static double YAW_MOTOR_MAX_SPEED = 180; // maximum speed of 180 degrees/sec
-    public static double YAW_MOTOR_TICKS_TO_DEG = 1.0f;
+    public static double YAW_MOTOR_TICKS_TO_DEG = 4.133333;
     public static double P = 0;
     public static double I = 0;
     public static double D = 0;
@@ -46,7 +48,7 @@ public class Turret {
     private Timer shooterTimer; // times how long we've been shooting
     DcMotorEx shooterMotor;
     DcMotorEx shooterMotor2;
-    Servo pitchServo;
+    public Servo pitchServo;
     DcMotorEx yawMotor;
     double R = 10;
     static double zoffset = 0;
@@ -58,15 +60,19 @@ public class Turret {
     Follower follower;
     LLSystem llSystem;
     Feeder feeder;
+    PinpointSystem pp;
 
     PIDController pid;
 
-    public Turret(HardwareMap map, Feeder feeder, Follower follower, LLSystem llSystem, boolean isRed) {
+    public Turret(HardwareMap map, Feeder feeder, Follower follower, LLSystem llSystem, PinpointSystem pp, boolean isRed) {
 
         shooterMotor = map.get(DcMotorEx.class, "shooter_motor");
         shooterMotor2 = map.get(DcMotorEx.class, "shooter_motor2");
         shooterMotor.setDirection(DcMotorSimple.Direction.FORWARD);
-        shooterMotor2.setDirection(DcMotorSimple.Direction.FORWARD);
+        shooterMotor2.setDirection(DcMotorSimple.Direction.REVERSE);
+
+        shooterMotor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        shooterMotor2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         pitchServo = map.get(Servo.class, "pitch");
         yawMotor = map.get(DcMotorEx.class, "yaw");
@@ -83,6 +89,7 @@ public class Turret {
         this.follower = follower;
         this.llSystem = llSystem;
         this.feeder = feeder;
+        this.pp = pp;
 
         shooterTimer = new Timer();
 
@@ -151,65 +158,69 @@ public class Turret {
         double rot = GetRotation();
         double roboRot = Math.toDegrees(follower.pose().heading());
 
+
         Hive h = llSystem.GetAllianceHive(isRed);
+        HiveType llhType;
+        if (isRed) {
+            if (llSystem.IsHiveUp(HiveType.RED_AUDIENCE))
+                llhType = HiveType.RED_AUDIENCE;
+            else
+                llhType = HiveType.RED_FIELD;
+        }else
+        {
+            if (llSystem.IsHiveUp(HiveType.BLUE_AUDIENCE))
+                llhType = HiveType.BLUE_AUDIENCE;
+            else
+                llhType = HiveType.BLUE_FIELD;
+        }
+
+        if (h != null)
+        {
+            Coordinate3D coord = h.CalculatePos(roboRot + rot);
+            pp.AlignHive(llhType, coord);
+        }
 
         double targetRelAngle = 0;
         double pitch = 15;
-        if (h == null) {
-            // sweep
-            isTracking = false;
-            double current = GetRotation();
-            if (current > MAX_TURRET_ROTATION)
-            {
-                isSweepingRight = true;
-            }
-            else if (current < -MAX_TURRET_ROTATION)
-            {
-                isSweepingRight = false;
-            }
-            double direction = isSweepingRight ? -1 : 1;
-            double speed = 180 / SWEEP_PERIOD * direction;
-            yawMotor.setVelocity(speed,AngleUnit.DEGREES);
-            pid.Reset();
-        }
-        else
+
+        HiveType closestHive = pp.GetClosest(isRed);
+        Coordinate3D hPos = pp.GetGoalPos(closestHive);
+
+        Coordinate3D velocity = new Coordinate3D(-follower.velocity().vy, 0, follower.velocity().vx);
+
+        curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot);
+        if (curPollen == null)
         {
-            Coordinate3D hPos = h.CalculatePos(roboRot + rot);
-
-            Coordinate3D velocity = new Coordinate3D(-follower.velocity().vy, 0, follower.velocity().vx);
-
-            curPollen = Ballistics.GetFireInfoTurretInch(hPos, velocity, roboRot);
-            if (curPollen == null)
-            {
-                isTracking = false;
-                yawMotor.setVelocity(0);
-                pid.Reset();
-                return;
-            }
-
-            double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
-
-            targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
-            isTracking = Math.abs(targetRelAngle) <= MAX_TURRET_ROTATION;
-
-            pitch = curPollen.launchAngle;
-
-
-
-            pid.SetP(P);
-            pid.SetI(I);
-            pid.SetD(D);
-            double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
-
-            if ((out > 0 && GetRotation() > MAX_TURRET_ROTATION) || (out < 0 && GetRotation() < -MAX_TURRET_ROTATION))
-            {
-                out = 0;
-            }
-            yawMotor.setVelocity(out,AngleUnit.DEGREES);
-
-            pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
-            pitchServo.setPosition(pitch);
+            isTracking = false;
+//                yawMotor.setVelocity(0);
+            pid.Reset();
+            return;
         }
+
+        double targetGlobalAngle = Math.toDegrees(Math.atan2(-curPollen.pointToLookAt.x, curPollen.pointToLookAt.z));
+
+        targetRelAngle = normalizeDegrees(targetGlobalAngle - roboRot);
+        boolean seesTarget = Math.abs(targetRelAngle - rot) < SEE_THRESHOLD;
+        isTracking = Math.abs(targetRelAngle) <= MAX_TURRET_ROTATION && seesTarget;
+
+        pitch = curPollen.launchAngle;
+
+
+
+        pid.SetP(P);
+        pid.SetI(I);
+        pid.SetD(D);
+        double out = Range.clip(pid.Calculate(targetRelAngle, GetRotation()), -YAW_MOTOR_MAX_SPEED, YAW_MOTOR_MAX_SPEED);
+
+        if ((out > 0 && GetRotation() > MAX_TURRET_ROTATION) || (out < 0 && GetRotation() < -MAX_TURRET_ROTATION))
+        {
+            out = 0;
+        }
+//            yawMotor.setVelocity(out,AngleUnit.DEGREES);
+
+        pitch = Range.clip((pitch - 15) / 65, 0, 1); // 15 degrees is 0 on the servo, and it can go up to 80 (65 degree range)
+        pitchServo.setPosition(pitch);
+
     }
 
     public void Shoot() {

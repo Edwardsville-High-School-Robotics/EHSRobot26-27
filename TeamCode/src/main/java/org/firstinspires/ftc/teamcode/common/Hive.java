@@ -24,6 +24,11 @@ public class Hive {
     final int[] BLUE_AUDIENCE = {38, 39, 40, 41};
     final int[] BLUE_FIELD = {42,43,44,45};
 
+    public static final Coordinate3D RED_AUDIENCE_POS = new Coordinate3D(57.5, -54, 55);
+    public static final Coordinate3D RED_FIELD_POS = new Coordinate3D(57.5, -54, 86.5);
+    public static final Coordinate3D BLUE_AUDIENCE_POS = new Coordinate3D(84, -54, 55);
+    public static final Coordinate3D BLUE_FIELD_POS = new Coordinate3D(84, -54, 86.5);
+
     private LLResultTypes.FiducialResult[] aprilTags;
     private int numTags;
 

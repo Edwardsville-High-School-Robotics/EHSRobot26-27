@@ -27,7 +27,7 @@ public class LLSystem {
 
     Telemetry telemetry;
 
-    public static final Coordinate3D LL_OFFSET = new Coordinate3D(0, 0, 0); // offset of the shooter from the camera's
+    public static final Coordinate3D LL_OFFSET = new Coordinate3D(-4, 0, 0); // offset of the shooter from the camera's
 
     public LLSystem(Limelight3A limelight, GoBildaPinpointDriver pinpoint, Telemetry telemetry)
     {

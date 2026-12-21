@@ -36,8 +36,8 @@ public class TurretAutoRoutine {
     public static Command StartToBox(Turret turret, LLSystem llsystem, Navigator nav, HiveType hType)
     {
         return sequential(
-                nav.StartToClosestPoint(),
-                ShootWaitCommand(turret, llsystem, hType));
+                nav.StartToClosestPoint());
+                //ShootWaitCommand(turret, llsystem, hType));
     }
 
     public static Command StayOnSide(Turret turret, LLSystem llsystem, Navigator nav, HiveType hType)

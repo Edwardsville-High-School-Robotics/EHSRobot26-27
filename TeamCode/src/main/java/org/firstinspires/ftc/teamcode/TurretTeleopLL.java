@@ -36,6 +36,7 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.common.Ballistics;
@@ -45,6 +46,7 @@ import org.firstinspires.ftc.teamcode.systems.Feeder;
 import org.firstinspires.ftc.teamcode.systems.Flowerbar;
 import org.firstinspires.ftc.teamcode.systems.LLSystem;
 import org.firstinspires.ftc.teamcode.systems.MechanumWheels;
+import org.firstinspires.ftc.teamcode.systems.PinpointSystem;
 import org.firstinspires.ftc.teamcode.systems.Turret;
 
 /*
@@ -84,6 +86,7 @@ public class TurretTeleopLL extends LinearOpMode {
         Flowerbar flowerbar = new Flowerbar(hardwareMap);
         Feeder feeder = new Feeder(hardwareMap);
         Follower follower = Constants.create(hardwareMap);
+        PinpointSystem pp = new PinpointSystem(follower);
         MechanumWheels mechWheels = new MechanumWheels(hardwareMap, MAX_DRIVE_POWER, parameters); // needs to be after follower because it sets motor directions
 
         boolean isRed = false;
@@ -104,8 +107,10 @@ public class TurretTeleopLL extends LinearOpMode {
         waitForStart();
 
         flowerbar.RaiseArmbar();
+        
+        double pitchStart = 0;
 
-        Turret turret = new Turret(hardwareMap, feeder, follower, llSystem, isRed);
+        Turret turret = new Turret(hardwareMap, feeder, follower, llSystem, pp, isRed);
 
         // a = intake
         // b = track
@@ -143,15 +148,16 @@ public class TurretTeleopLL extends LinearOpMode {
             if (gamepad1.dpadLeftWasPressed())
             {
 //                Ballistics.SPIN_K_POLLEN -= tuningVal;
-                Turret.I -= tuningVal;
+//                Turret.I -= tuningVal;
+                pitchStart -= tuningVal;
 
             }
 
             if (gamepad1.dpadRightWasPressed())
             {
 //                Ballistics.SPIN_K_POLLEN += tuningVal;
-                Turret.I += tuningVal;
-
+//                Turret.I += tuningVal;
+                pitchStart += tuningVal;
             }
 
             if (gamepad1.rightStickButtonWasPressed())
@@ -165,12 +171,16 @@ public class TurretTeleopLL extends LinearOpMode {
             if(gamepad1.leftTriggerWasPressed())
             {
 //                Turret.SWEEP_PERIOD -= tuningVal;
-                Turret.P -= tuningVal;
+//                Turret.P -= tuningVal;
+                Flowerbar.UP_SERVO -= tuningVal;
+
             }
             if(gamepad1.rightTriggerWasPressed())
             {
 //                Turret.SWEEP_PERIOD += tuningVal;
-                Turret.P += tuningVal;
+//                Turret.P += tuningVal;
+                Flowerbar.UP_SERVO += tuningVal;
+
             }
 
             if (gamepad1.leftBumperWasPressed())
@@ -201,11 +211,19 @@ public class TurretTeleopLL extends LinearOpMode {
                     flowerbar.LowerArmbar();
             }
 
+            pitchStart = Range.clip(pitchStart, 0, 1-0.22);
+            turret.pitchServo.scaleRange(pitchStart, pitchStart + 0.22);
+            turret.pitchServo.setPosition(0);
+
             follower.localizer.update();
             llSystem.Detect();
             turret.Track();
             turret.Shoot();
 
+            if (flowerbar.IsLowered())
+                flowerbar.LowerArmbar();
+            else
+                flowerbar.RaiseArmbar();
 
             mechWheels.SetSpeed(x, y, rx);
 
@@ -218,8 +236,8 @@ public class TurretTeleopLL extends LinearOpMode {
             telemetry.addData("Turret", "P: " + Turret.P);
             telemetry.addData("Turret", "I: " + Turret.I);
             telemetry.addData("Turret", "D: " + Turret.D);
-//            telemetry.addData("Armbar", "UP: " + Flowerbar.UP_SERVO);
-//            telemetry.addData("Armbar", "DOWN: " + Flowerbar.DOWN_SERVO);
+            telemetry.addData("Armbar", "UP: " + Flowerbar.UP_SERVO);
+            telemetry.addData("Armbar", "DOWN: " + Flowerbar.DOWN_SERVO);
 
             telemetry.update();
         }

@@ -27,6 +27,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.systems.Feeder;
 import org.firstinspires.ftc.teamcode.systems.Flowerbar;
 import org.firstinspires.ftc.teamcode.systems.LLSystem;
+import org.firstinspires.ftc.teamcode.systems.PinpointSystem;
 import org.firstinspires.ftc.teamcode.systems.Turret;
 
 @Autonomous(preselectTeleOp = "TurretTeleopLL")
@@ -114,7 +115,8 @@ public class TurretAutoRunner extends LinearOpMode {
             telemetry.update();
         }
 
-        Turret turret = new Turret(hardwareMap, feeder, follower, llsystem, isRed);
+        PinpointSystem pp = new PinpointSystem(follower);
+        Turret turret = new Turret(hardwareMap, feeder, follower, llsystem, pp, isRed);
 
         Pose start = null;
         HiveType hType;
