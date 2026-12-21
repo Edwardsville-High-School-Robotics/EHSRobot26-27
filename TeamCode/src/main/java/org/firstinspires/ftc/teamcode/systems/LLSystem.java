@@ -23,7 +23,8 @@ public class LLSystem {
 
     private GoBildaPinpointDriver pinpoint;
     private Limelight3A lime_light;
-    long lastUpdate, currUpdate;
+    double lastFrame = -1;
+    boolean hasNewFrame = false;
 
     Telemetry telemetry;
 
@@ -43,8 +44,6 @@ public class LLSystem {
         {
             hives[i] = new Hive();
         }
-        lastUpdate = lime_light.getTimeSinceLastUpdate();
-        currUpdate = lastUpdate;
     }
     public double GetRotation()
     {
@@ -58,6 +57,16 @@ public class LLSystem {
 
     public void Detect() {
         LLResult result = lime_light.getLatestResult();
+
+        double currentFrame = result.getTimestamp();
+        if (currentFrame == lastFrame) {
+            hasNewFrame = false;
+            return;
+        }
+
+        lastFrame = currentFrame;
+        hasNewFrame = true;
+
         for (Hive hive : hives) hive.Clear();
         if (result == null || !result.isValid()) {
             telemetry.addData("LLSystem", "Invalid result = " + ((result == null) ? "null" : result.isValid()));
@@ -73,6 +82,11 @@ public class LLSystem {
             HiveType type = Hive.GetHiveType(tag.getFiducialId());
             hives[type.ordinal()].AddAprilTag(tag);
         }
+    }
+
+    public boolean HasNewFrame()
+    {
+        return hasNewFrame;
     }
 
     public Hive GetAllianceHive(boolean isRed)

@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.systems;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.pedropathing.utils.Timer;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
@@ -12,14 +13,20 @@ import org.firstinspires.ftc.teamcode.common.HiveType;
 public class PinpointSystem {
 
     public static double TURRET_HEIGHT = 14;
+    public static double ERROR_GAIN = 0.2f;
     public static double ERROR_THRESHOLD = 2;
+    public static double SWITCH_MARGIN = 6;
+    public static Coordinate3D TURRET_OFFSET = new Coordinate3D(0,0,0);
 
     Follower follower;
+    HiveType currentTarget;
+    boolean isRed;
 
-    public PinpointSystem(Follower follower)
+    public PinpointSystem(Follower follower, boolean isRed)
     {
         this.follower = follower;
-
+        this.isRed = isRed;
+        currentTarget = isRed ? HiveType.RED_FIELD : HiveType.BLUE_FIELD;
     }
 
     public Coordinate3D GetGoalPos(HiveType hType)
@@ -45,44 +52,42 @@ public class PinpointSystem {
         }
 
         Pose p = follower.pose();
-        Coordinate3D pCoord = new Coordinate3D(p.x(), TURRET_HEIGHT, p.y());
-        return goalPos.Sub(pCoord);
+        double dx = goalPos.x - p.x();
+        double dy = goalPos.z - p.y();
+        return new Coordinate3D(-dy, goalPos.y + TURRET_HEIGHT, dx);
     }
 
-    public HiveType GetClosest(boolean isRed)
-    {
-        Pose p = this.follower.pose();
-        Coordinate3D pCoord = new Coordinate3D(p.x(), 0, p.y());
+    public HiveType GetClosest(boolean isRed) {
+        Pose p = follower.pose();
+        Coordinate3D coord = new Coordinate3D(p.x(), -54, p.y());
+        HiveType a = isRed ? HiveType.RED_AUDIENCE : HiveType.BLUE_AUDIENCE;
+        HiveType f = isRed ? HiveType.RED_FIELD    : HiveType.BLUE_FIELD;
+        double distA = isRed ? Hive.RED_AUDIENCE_POS.Sub(coord).Length() : Hive.BLUE_AUDIENCE_POS.Sub(coord).Length();
+        double distF = isRed ? Hive.RED_FIELD_POS.Sub(coord).Length() : Hive.BLUE_FIELD_POS.Sub(coord).Length();
 
 
-        if (isRed)
-        {
-            double distRA = Hive.RED_AUDIENCE_POS.Sub(pCoord).Length();
-            double distRF = Hive.RED_FIELD_POS.Sub(pCoord).Length();
-            if (distRF > distRA)
-                return HiveType.RED_AUDIENCE;
-            return HiveType.RED_FIELD;
-        }
+        if (currentTarget == null)
+            currentTarget = distA < distF ? a : f;
+        else if (currentTarget == a && distF < distA - SWITCH_MARGIN)
+            currentTarget = f;
+        else if (currentTarget == f && distA < distF - SWITCH_MARGIN)
+            currentTarget = a;
 
-        double distBA = Hive.BLUE_AUDIENCE_POS.Sub(pCoord).Length();
-        double distBF = Hive.BLUE_FIELD_POS.Sub(pCoord).Length();
-        if (distBF > distBA)
-            return HiveType.BLUE_AUDIENCE;
-        return HiveType.BLUE_FIELD;
+        return currentTarget;
     }
 
     public void AlignHive(HiveType hType, Coordinate3D goalPos)
     {
         Pose p = follower.pose();
-        Coordinate3D pCoord = new Coordinate3D(p.x(), 0, p.y());
-        Coordinate3D testGoalPose = GetGoalPos(hType).Add(pCoord);
+        Coordinate3D testGoalPose = GetGoalPos(hType);
 
         Coordinate3D error = goalPos.Sub(testGoalPose);
-
+        double errx = error.z;
+        double erry = -error.x;
         if (error.Length() < ERROR_THRESHOLD)
             return;
 
-        Pose newPose = new Pose(p.x() - error.x, p.y() - error.z, p.heading());
+        Pose newPose = new Pose(p.x() - errx * ERROR_GAIN, p.y() - erry * ERROR_GAIN, p.heading());
         follower.setPose(newPose);
     }
 }

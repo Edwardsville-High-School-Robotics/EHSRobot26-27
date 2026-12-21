@@ -86,7 +86,10 @@ public class TurretTeleopLL extends LinearOpMode {
         Flowerbar flowerbar = new Flowerbar(hardwareMap);
         Feeder feeder = new Feeder(hardwareMap);
         Follower follower = Constants.create(hardwareMap);
-        PinpointSystem pp = new PinpointSystem(follower);
+
+        if (TurretAutoRunner.endPose != null)
+            follower.setPose(TurretAutoRunner.endPose);
+
         MechanumWheels mechWheels = new MechanumWheels(hardwareMap, MAX_DRIVE_POWER, parameters); // needs to be after follower because it sets motor directions
 
         boolean isRed = false;
@@ -104,6 +107,9 @@ public class TurretTeleopLL extends LinearOpMode {
 
             telemetry.update();
         }
+
+        PinpointSystem pp = new PinpointSystem(follower, isRed);
+
         waitForStart();
 
         flowerbar.RaiseArmbar();

@@ -33,6 +33,8 @@ import org.firstinspires.ftc.teamcode.systems.Turret;
 @Autonomous(preselectTeleOp = "TurretTeleopLL")
 public class TurretAutoRunner extends LinearOpMode {
     private Timer AutoTimer;
+    public static Pose endPose;
+
     @Override
     public void runOpMode() throws InterruptedException {
         /*
@@ -115,7 +117,7 @@ public class TurretAutoRunner extends LinearOpMode {
             telemetry.update();
         }
 
-        PinpointSystem pp = new PinpointSystem(follower);
+        PinpointSystem pp = new PinpointSystem(follower, isRed);
         Turret turret = new Turret(hardwareMap, feeder, follower, llsystem, pp, isRed);
 
         Pose start = null;
@@ -203,5 +205,6 @@ public class TurretAutoRunner extends LinearOpMode {
             }
             telemetry.update();
         }
+        endPose = follower.pose();
     }
 }

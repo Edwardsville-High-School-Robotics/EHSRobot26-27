@@ -158,26 +158,27 @@ public class Turret {
         double rot = GetRotation();
         double roboRot = Math.toDegrees(follower.pose().heading());
 
+        if (llSystem.HasNewFrame()) {
+            Hive h = llSystem.GetAllianceHive(isRed);
+            HiveType llhType;
+            if (isRed) {
+                if (llSystem.IsHiveUp(HiveType.RED_AUDIENCE))
+                    llhType = HiveType.RED_AUDIENCE;
+                else
+                    llhType = HiveType.RED_FIELD;
+            }else
+            {
+                if (llSystem.IsHiveUp(HiveType.BLUE_AUDIENCE))
+                    llhType = HiveType.BLUE_AUDIENCE;
+                else
+                    llhType = HiveType.BLUE_FIELD;
+            }
 
-        Hive h = llSystem.GetAllianceHive(isRed);
-        HiveType llhType;
-        if (isRed) {
-            if (llSystem.IsHiveUp(HiveType.RED_AUDIENCE))
-                llhType = HiveType.RED_AUDIENCE;
-            else
-                llhType = HiveType.RED_FIELD;
-        }else
-        {
-            if (llSystem.IsHiveUp(HiveType.BLUE_AUDIENCE))
-                llhType = HiveType.BLUE_AUDIENCE;
-            else
-                llhType = HiveType.BLUE_FIELD;
-        }
-
-        if (h != null)
-        {
-            Coordinate3D coord = h.CalculatePos(roboRot + rot);
-            pp.AlignHive(llhType, coord);
+            if (h != null)
+            {
+                Coordinate3D coord = h.CalculatePos(roboRot + rot);
+                pp.AlignHive(llhType, coord);
+            }
         }
 
         double targetRelAngle = 0;
